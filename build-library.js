@@ -86,6 +86,18 @@
       changed:b.nodes.filter(n=>as.has(n)&&(a.choices[n]||'')!==(b.choices[n]||'')),
       savedCount:a.nodes.length-1,currentCount:b.nodes.length-1,savedBudget:a.budget,currentBudget:b.budget};
   }
+  function modifierView(change) {
+    const {key,kind,value,tags=[]}=change||{};
+    if(typeof key!=='string'||!key||!Number.isFinite(value)||!['AddFlat','AddPct','MorePct'].includes(kind))return null;
+    const pct=kind!=='AddFlat'||/Bps$/.test(key);
+    const name=key.replace(/(?:Bps|Flat)$/,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').toLowerCase();
+    const qualifier=kind==='AddPct'?' (increased modifier)':kind==='MorePct'?' (combined more multiplier)':'';
+    const pretty=name.charAt(0).toUpperCase()+name.slice(1);
+    const count=pct?value/100:value;
+    const number=Math.abs(count).toLocaleString('en-US',{maximumFractionDigits:6});
+    return {name:pretty+qualifier,scope:Array.isArray(tags)?tags.filter(v=>typeof v==='string').join(' · '):'',
+      value:(count>0?'+':count<0?'−':'')+number+(pct?' pp':key==='baseDurationFlat'?' ms':''),percentage:pct};
+  }
   function readSlots(storage) {
     const raw=storage.getItem(KEY);
     if(raw===null) return [];
@@ -160,8 +172,33 @@
       function nodeNames(ids,version){return ids.slice(0,30).map(id=>label(id,version)).join(', ')+(ids.length>30?' … ('+(ids.length-30)+' more)':'');}
       function showComparison(s) {
         try{
-          const x=compare(s.plan,active());comp.replaceChildren(el(d,'h4',null,'Current tree compared with '+s.name),
+          const before=cleanPlan(s.plan),after=active(),x=compare(before,after),diff=work().comparePlans(before,after);
+          comp.replaceChildren(el(d,'h4',null,'Current tree compared with '+s.name),
             el(d,'p',null,'Allocated nodes: '+x.savedCount+' → '+x.currentCount+'  ·  Budget: '+x.savedBudget+' → '+x.currentBudget));
+          const rows=(diff.changes||[]).map(modifierView).filter(Boolean);
+          if(rows.length){
+            const block=el(d,'details','bl-mods');block.open=true;
+            block.append(el(d,'summary',null,'Passive modifier changes ('+rows.length+')'));
+            const table=el(d,'table'),head=el(d,'thead'),hr=el(d,'tr'),bd=el(d,'tbody');
+            table.setAttribute('aria-label','Current tree minus saved tree');
+            for(const v of ['Modifier','Change']){const h=el(d,'th',null,v);h.scope='col';hr.append(h);}
+            head.append(hr);table.append(head,bd);
+            for(const row of rows){
+              const tr=el(d,'tr'),k=el(d,'th',null,row.name);
+              k.scope='row';if(row.scope)k.append(el(d,'small','bl-scope',row.scope));
+              tr.append(k,el(d,'td',null,row.value));bd.append(tr);
+            }
+            block.append(table);
+            if(rows.some(row=>row.percentage))block.append(el(d,'small','bl-note','pp = percentage points. Changes to a combined more multiplier are measured against its previous value.'));
+            comp.append(block);
+          }else comp.append(el(d,'p',null,'No numeric passive modifier changes.'));
+          const warnings=Array.isArray(diff.warnings)?diff.warnings:[];
+          if(warnings.length){
+            const note=el(d,'details'),ul=el(d,'ul');note.append(el(d,'summary',null,'Gameplay notes ('+warnings.length+')'));
+            for(const warning of warnings)ul.append(el(d,'li',null,String(warning)));
+            note.append(ul);comp.append(note);
+          }
+          comp.append(el(d,'small','bl-note','Totals cover unconditional passive modifiers. Gear, conditional triggers and final character stats can differ in game.'));
           let count=0;
           for (const [k,items] of [['Added',x.added],['Removed',x.removed],['Choices changed',x.changed]]) {
             if(!items.length)continue;const block=el(d,'details'),summary=el(d,'summary',null,k+' ('+items.length+')');block.append(summary,el(d,'p',null,nodeNames(items,s.plan.version)));comp.append(block);count++;
@@ -239,5 +276,5 @@
     }
     if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
   }
-  return {attach,cleanPlan,makeLink,readLink,compare,readSlots};
+  return {attach,cleanPlan,makeLink,readLink,compare,modifierView,readSlots};
 });

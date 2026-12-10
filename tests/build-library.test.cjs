@@ -48,3 +48,13 @@ test('a real POTC allocation opens identically on a blank reference tree',async(
   const open=engine.importPlan(graph,await lib.readLink(new URL(await lib.makeLink(draft.exportPlan())).hash));
   assert.deepEqual(open.exportPlan(),draft.exportPlan());
 });
+test('saved comparisons distinguish flat amounts, basis points and scoped multiplier changes',()=>{
+  assert.deepEqual(lib.modifierView({key:'maxLife',kind:'AddFlat',value:6}),{name:'Max life',value:'+6',scope:'',percentage:false});
+  assert.equal(lib.modifierView({key:'banResistanceBps',kind:'AddFlat',value:-125}).value,'−1.25 pp');
+  const x=lib.modifierView({key:'banArmorFlat',kind:'AddPct',value:575,tags:['redemption_type:tts']});
+  assert.equal(x.scope,'redemption_type:tts');assert.equal(x.value,'+5.75 pp');assert.match(x.name,/increased modifier/);
+  const m=lib.modifierView({key:'durationBps',kind:'MorePct',value:2200});
+  assert.equal(m.value,'+22 pp');assert.match(m.name,/combined more multiplier/);
+  assert.equal(lib.modifierView({key:'baseDurationFlat',kind:'AddFlat',value:100}).value,'+100 ms');
+  assert.equal(lib.modifierView({key:'conditional',kind:'Flag',value:3}),null);
+});

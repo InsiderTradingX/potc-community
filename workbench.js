@@ -8,6 +8,7 @@
   let blankDraft = null;
   let activeView = 'tree';
   let nodeNames = new Map();
+  let compareSource = null, compareGraph = null;
 
   function drawView() {
     const hash = location.hash.slice(1);
@@ -31,7 +32,7 @@
       try { blankDraft = control.getPlan(); } catch { blankDraft = null; }
     }
     if (control) control.destroy();
-    control = null;
+    control = null; compareGraph = null; compareSource = null; nodeNames.clear();
     usingCharacter = Boolean(baseline);
     const options = {
       pack, budget:60, hasCharacter:usingCharacter, challengePoints:baseline?.challengePoints ?? null,
@@ -44,6 +45,7 @@
     mountPoint.replaceChildren();
     control = window.POTCTree.mount(mountPoint, options);
     if (!control || !control.getPlan()) throw new Error(control?.error || 'The passive graph or starting allocation is unsupported.');
+    compareSource = pack;
     const source = pack.tree || pack;
     nodeNames = new Map(Object.values(source.nodes || {}).map(n => [n.id, n.name || n.displayName || n.id]));
     if (!usingCharacter && blankDraft) {
@@ -64,6 +66,14 @@
   window.POTCWorkbench = {
     showTree,
     getNodeName(id) { return nodeNames.get(id); },
+    comparePlans(before, after) {
+      if (!compareSource) throw new Error('The passive tree is unavailable.');
+      const e = window.POTCTreeEngine;
+      if (!compareGraph) compareGraph = e.normalize(compareSource);
+      const old = e.importPlan(compareGraph, before).exportPlan();
+      const compared = e.importPlan(compareGraph, after, {allocated:old.nodes, choices:old.choices, budget:old.budget});
+      return compared.summary();
+    },
     getPlan() {
       if (!control) throw new Error('The passive tree is unavailable.');
       return control.getPlan();
