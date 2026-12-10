@@ -43,3 +43,56 @@
 .potc-tree .pt-glyph{display:none;fill:none;stroke:var(--pt-tint,#c4c8bb);stroke-width:1.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}.potc-tree .pt-close .pt-glyph{display:block}.potc-tree .pt-close .pt-glyph+.pt-mark{display:none}.potc-tree .pt-node.pt-allocated .pt-glyph{stroke:#16473b}.potc-tree .pt-node.pt-route .pt-glyph{stroke:#f8db9b}
 .potc-tree .pt-neighbor-grid button{display:flex;flex-flow:column;align-items:flex-start;gap:1px}.potc-tree .pt-jump-name{font-weight:620}.potc-tree .pt-jump-hint{font-size:10px;color:#afb8ab;font-weight:400}
 .potc-tree .pt-map-key{position:relative;margin:0}.potc-tree .pt-map-key summary{color:#b8b9a7;cursor:pointer}.potc-tree .pt-kind-key{position:absolute;bottom:1.65em;left:0;z-index:2;width:max-content;padding:8px 10px;display:grid;gap:4px;border:1px solid #4d5147;border-radius:5px;background:#171d20;box-shadow:0 4px 12px #0007}.potc-tree .pt-kind-key>span::before{content:'';flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:var(--pt-core);border:1px solid var(--pt-tint)}
+
+/* Original passive tooltip ornaments. All layers are drawn in CSS. */
+.potc-tree .pt-hovercard{
+  --pt-tip-serif:Georgia,Cambria,"Times New Roman",serif;
+  position:absolute;z-index:4;pointer-events:none;user-select:none;
+  display:grid;grid-template-rows:auto minmax(0,auto) auto;align-content:start;
+  width:clamp(270px,31vw,422px);max-width:calc(100% - 16px);max-height:calc(100% - 16px);
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;
+  color:#e8e3d3;font-family:var(--pt-tip-serif);line-height:1.23;
+  overflow-wrap:anywhere;text-align:left;
+}
+.potc-tree .pt-hovercard[hidden]{display:none}
+.potc-tree .pt-hover-head{
+  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:clamp(51px,4.4vw,66px);padding:6px clamp(35px,3.1vw,48px);
+  border:3px solid transparent;border-radius:0;
+  background:linear-gradient(180deg,#080906 0%,#191a13 26%,#26261e 45%,#191a14 51%,#080905 72%,#030403 100%) padding-box,
+    linear-gradient(155deg,#e1d298 0%,#8b7951 20%,#a59469 38%,#594a32 75%,#a28e60 100%) border-box;
+  box-shadow:inset 0 0 0 1px #272419,inset 0 1px 0 1px #494431,0 0 0 1px #15130e,0 2px 5px #000a;
+  text-align:center;
+}
+/* Five mirrored rings lead the eye inward. The nameplate can grow to two lines. */
+.potc-tree .pt-hover-head::before,.potc-tree .pt-hover-head::after{
+  content:"";position:absolute;top:50%;left:3px;transform:translateY(-50%);
+  width:clamp(27px,2.5vw,37px);height:min(100%,68px);pointer-events:none;
+  --pt-ring:#b9a578;
+  background:
+    radial-gradient(circle at 26% 16%,transparent 0 5.6px,var(--pt-ring) 6px 8px,transparent 8.5px),
+    radial-gradient(circle at 50% 33%,transparent 0 2px,var(--pt-ring) 2.4px 3.9px,transparent 4.3px),
+    radial-gradient(circle at 79% 50%,transparent 0 4.3px,var(--pt-ring) 4.7px 6.4px,transparent 6.9px),
+    radial-gradient(circle at 50% 67%,transparent 0 2px,var(--pt-ring) 2.4px 3.9px,transparent 4.3px),
+    radial-gradient(circle at 26% 84%,transparent 0 5.6px,var(--pt-ring) 6px 8px,transparent 8.5px);
+}
+.potc-tree .pt-hover-head::after{right:3px;left:auto;transform:translateY(-50%) scaleX(-1)}
+.potc-tree .pt-hover-kind{display:block;margin:0 0 2px;color:#bdad80;font:700 clamp(10px,.85vw,12px)/1.1 var(--pt-tip-serif);letter-spacing:.075em;text-transform:uppercase}
+.potc-tree .pt-hover-name{display:block;margin:0;color:#f1ead2;font:700 clamp(22px,2.05vw,31px)/1.04 var(--pt-tip-serif);text-wrap:balance;text-shadow:0 1px 2px #000}
+.potc-tree .pt-hover-body{min-height:0;overflow:hidden;margin:0 3px;padding:clamp(12px,1.5vw,21px) clamp(10px,1vw,15px) 10px;
+  background:linear-gradient(180deg,#020202,#050504);box-shadow:0 2px 8px #000b}
+.potc-tree .pt-hover-effects{margin:0;padding:0;list-style:none;color:#ae91f2;font:700 clamp(16px,1.42vw,21px)/1.25 var(--pt-tip-serif)}
+.potc-tree .pt-hover-effects li{margin:0;padding:0}.potc-tree .pt-hover-effects li+li{margin-top:2px}
+.potc-tree .pt-hover-term{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
+.potc-tree .pt-hover-flavour{display:block;margin:clamp(15px,1.8vw,25px) 0 0;color:#c88c5e;font:italic 700 clamp(16px,1.4vw,21px)/1.27 var(--pt-tip-serif)}
+.potc-tree .pt-hover-note{display:block;margin:7px 0 0;color:#bab7aa;font:500 14px/1.3 var(--pt-tip-serif)}
+.potc-tree .pt-hover-state{display:block;margin:13px 0 0;padding-top:8px;border-top:1px solid #4d4634;color:#b1ad9f;font:700 clamp(14px,1.15vw,17px)/1.22 var(--pt-tip-serif)}
+.potc-tree .pt-hover-body .pt-hover-flavour~.pt-hover-state{padding-top:2px;border:0;margin-top:15px}
+.potc-tree .pt-hover-body>:first-child{margin-top:0}
+.potc-tree .pt-hover-hint{justify-self:end;display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;max-width:calc(100% - 6px);margin:4px 3px 0 0;padding:3px 6px;
+  border:1px solid #3c3729;background:#080907ed;color:#cfc8b1;font:700 12px/1.2 var(--pt-tip-serif);font-variant:small-caps}
+.potc-tree .pt-hover-hint kbd{padding:1px 4px;border:1px solid #9c927c;border-radius:2px;box-shadow:inset 0 -1px #8e8068;background:#d1c6aa;color:#221e17;font:700 10px/1 var(--pt-tip-serif);text-transform:uppercase;letter-spacing:.03em}
+.potc-tree .pt-hover-hint span:not(:last-child){margin-right:3px}
+.potc-tree .pt-node[data-hovered] .pt-shape{stroke:#fff3d4;stroke-width:2.2}
+@media(max-height:560px){.potc-tree .pt-hover-body{padding-top:9px;padding-bottom:7px}.potc-tree .pt-hover-flavour,.potc-tree .pt-hover-state{margin-top:7px}}
+@media(any-hover:none){.potc-tree .pt-hovercard{display:none!important}}

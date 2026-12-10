@@ -41,6 +41,15 @@ function modLine(m){
   else if(m.per)qualifiers.push('conditional scaling');
   return (Number.isFinite(v)?signed((modPct||basis)?v/100:v)+unit+' ':'')+label+(tags.length?' · '+tags.map(pretty).join(', '):'')+(qualifiers.length?' · '+qualifiers.join(', '):'');
 }
+let tooltipSequence=0;
+function markedLine(text){
+  const li=dom('li'),terms=/(Ban Resistance|Evade|Timeouts?|Luck|Maximum Life|Mana|Charges?|SFX Redemptions|TTS Redemptions)/gi;
+  let start=0;
+  for(const m of text.matchAll(terms)){
+    li.append(text.slice(start,m.index),dom('span','pt-hover-term',m[0]));start=m.index+m[0].length;
+  }
+  li.append(text.slice(start));return li;
+}
 function mount(root,opts={}){
   if(!root||typeof root.replaceChildren!=='function')throw Error('Missing tree workspace.');
   const E=global.POTCTreeEngine;root.classList.add('potc-tree');
@@ -59,7 +68,7 @@ function mount(root,opts={}){
     if(typeof opts.onImport==='function'){const b=dom('button','', 'Import tree data');b.type='button';on(b,'click',opts.onImport);block.append(b);}
     box.append(block);root.append(box);return {error:err.message||'Tree data is unavailable.',destroy:()=>{for(const f of disposers)f();root.replaceChildren();},getPlan:()=>null,loadPlan:()=>({ok:false,reason:'Tree data is unavailable.'}),focus:()=>{}};
   }
-  root.innerHTML='<div class="pt-card"><div class="pt-heading"><div><div class="pt-kicker">Path of Twitch Chat · Build planner</div><h1>Passive skill tree</h1><p class="pt-sub">Select a passive to preview a route. Allocate it to your plan when you’re ready.</p></div><div class="pt-filetools"><button data-ui="save" type="button" aria-label="Save plan JSON">'+icon('save')+'Save plan</button><button data-ui="load" type="button" aria-label="Load plan JSON">'+icon('load')+'Load plan</button><input data-ui="file" type="file" accept=".json,application/json" hidden></div></div><div class="pt-tools"><div class="pt-cluster"><label>Start from <select data-ui="mode" aria-label="Start from"><option value="blank">Fresh tree</option></select></label><label title="Total points before bonuses from passives. Exclude League Challenge points when planning GDPR.">Budget <input type="number" data-ui="budget" min="0" step="1" inputmode="numeric" aria-label="Planning budget"></label><span class="pt-divider"></span><div class="pt-counters"><span class="pt-counter"><strong data-ui="spent">0</strong><small>spent</small></span><span class="pt-counter"><strong data-ui="left">0</strong><small>left</small></span></div></div><div class="pt-cluster"><button data-ui="undo" type="button" aria-label="Undo" title="Undo">'+icon('undo')+'Undo</button><button data-ui="redo" type="button" aria-label="Redo" title="Redo">'+icon('redo')+'Redo</button><button data-ui="reset" type="button">Reset plan</button></div></div><div class="pt-layout"><div class="pt-mapbox" data-ui="box"><svg data-ui="map" xmlns="'+NS+'" class="pt-map" role="group" tabindex="0" aria-label="Passive tree map. Use arrow keys to move between connected nodes, Enter to allocate, or Delete to refund."></svg><div class="pt-search"><label class="pt-search-field">'+icon('search')+'<input type="search" data-ui="search" aria-label="Search passive nodes" placeholder="Search names, stats, or tags…" autocomplete="off" spellcheck="false"></label><div class="pt-search-results" data-ui="results" hidden></div></div><div class="pt-camera"><button data-ui="zin" type="button" aria-label="Zoom in" title="Zoom in">'+icon('plus')+'</button><button data-ui="zout" type="button" aria-label="Zoom out" title="Zoom out">'+icon('minus')+'</button><button data-ui="fit" type="button" aria-label="Fit tree" title="Fit entire tree">'+icon('fit')+'</button><button data-ui="center" type="button" aria-label="Center on start" title="Center on start">'+icon('target')+'</button></div><div class="pt-compass" data-ui="scale" aria-hidden="true">100%</div></div><aside class="pt-panel" data-ui="panel" aria-label="Selected passive and build changes"></aside></div><div class="pt-footer"><div class="pt-legend" aria-label="Map legend"><span><i class="pt-dot"></i>Unallocated</span><span><i class="pt-dot pt-a"></i>Allocated</span><span><i class="pt-dot pt-b"></i>Preview route</span><span><i class="pt-dot pt-c"></i>Search match</span><details class="pt-map-key"><summary>Node colors</summary><div class="pt-kind-key"><span class="pt-kind-guard">Ban defence</span><span class="pt-kind-mana">Mana</span><span class="pt-kind-media">Media &amp; chat</span><span class="pt-kind-gains">Economy &amp; progression</span><span class="pt-kind-attr">Attributes</span></div></details></div><div class="pt-tech" data-ui="source"></div></div><div class="pt-footer"><span class="pt-footstatus">Drag to pan · Wheel or pinch to zoom · Arrow keys to explore</span><span class="pt-footstatus pt-message" data-ui="notice" role="status" aria-live="polite"></span></div></div>';
+  root.innerHTML='<div class="pt-card"><div class="pt-heading"><div><div class="pt-kicker">Path of Twitch Chat · Build planner</div><h1>Passive skill tree</h1><p class="pt-sub">Hover over a passive to see its effects. Click or tap to inspect its route.</p></div><div class="pt-filetools"><button data-ui="save" type="button" aria-label="Save plan JSON">'+icon('save')+'Save plan</button><button data-ui="load" type="button" aria-label="Load plan JSON">'+icon('load')+'Load plan</button><input data-ui="file" type="file" accept=".json,application/json" hidden></div></div><div class="pt-tools"><div class="pt-cluster"><label>Start from <select data-ui="mode" aria-label="Start from"><option value="blank">Fresh tree</option></select></label><label title="Total points before bonuses from passives. Exclude League Challenge points when planning GDPR.">Budget <input type="number" data-ui="budget" min="0" step="1" inputmode="numeric" aria-label="Planning budget"></label><span class="pt-divider"></span><div class="pt-counters"><span class="pt-counter"><strong data-ui="spent">0</strong><small>spent</small></span><span class="pt-counter"><strong data-ui="left">0</strong><small>left</small></span></div></div><div class="pt-cluster"><button data-ui="undo" type="button" aria-label="Undo" title="Undo">'+icon('undo')+'Undo</button><button data-ui="redo" type="button" aria-label="Redo" title="Redo">'+icon('redo')+'Redo</button><button data-ui="reset" type="button">Reset plan</button></div></div><div class="pt-layout"><div class="pt-mapbox" data-ui="box"><svg data-ui="map" xmlns="'+NS+'" class="pt-map" role="group" tabindex="0" aria-label="Passive tree map. Use arrow keys to move between connected nodes, Enter to allocate, or Delete to refund."></svg><div class="pt-hovercard" data-ui="hovercard" role="tooltip" hidden></div><div class="pt-search"><label class="pt-search-field">'+icon('search')+'<input type="search" data-ui="search" aria-label="Search passive nodes" placeholder="Search names, stats, or tags…" autocomplete="off" spellcheck="false"></label><div class="pt-search-results" data-ui="results" hidden></div></div><div class="pt-camera"><button data-ui="zin" type="button" aria-label="Zoom in" title="Zoom in">'+icon('plus')+'</button><button data-ui="zout" type="button" aria-label="Zoom out" title="Zoom out">'+icon('minus')+'</button><button data-ui="fit" type="button" aria-label="Fit tree" title="Fit entire tree">'+icon('fit')+'</button><button data-ui="center" type="button" aria-label="Center on start" title="Center on start">'+icon('target')+'</button></div><div class="pt-compass" data-ui="scale" aria-hidden="true">100%</div></div><aside class="pt-panel" data-ui="panel" aria-label="Selected passive and build changes"></aside></div><div class="pt-footer"><div class="pt-legend" aria-label="Map legend"><span><i class="pt-dot"></i>Unallocated</span><span><i class="pt-dot pt-a"></i>Allocated</span><span><i class="pt-dot pt-b"></i>Preview route</span><span><i class="pt-dot pt-c"></i>Search match</span><details class="pt-map-key"><summary>Node colors</summary><div class="pt-kind-key"><span class="pt-kind-guard">Ban defence</span><span class="pt-kind-mana">Mana</span><span class="pt-kind-media">Media &amp; chat</span><span class="pt-kind-gains">Economy &amp; progression</span><span class="pt-kind-attr">Attributes</span></div></details></div><div class="pt-tech" data-ui="source"></div></div><div class="pt-footer"><span class="pt-footstatus">Drag to pan · Wheel or pinch to zoom · Arrow keys to explore</span><span class="pt-footstatus pt-message" data-ui="notice" role="status" aria-live="polite"></span></div></div>';
   const el=Object.fromEntries([...root.querySelectorAll('[data-ui]')].map(n=>[n.dataset.ui,n]));
   const notice=msg=>{el.notice.textContent=msg||'';};
   const level=v=>{v=Number(v);return Number.isFinite(v)?v:0;};
@@ -84,7 +93,7 @@ function mount(root,opts={}){
   for(const n of graph.nodes.values()){
     const p=pos.get(n.id),typ=String(n.type||'').toLowerCase(),center=n.id===graph.root,major=center||/keystone|mastery|capstone|gateway|challenge/.test(typ),special=!major&&/notable|jewel|socket|choice|major/.test(typ),r=rad*(center?2.1:major?1.7:special?1.42:NSIZE);
     const cat=category(n),cls='pt-node pt-kind-'+cat+(major?' pt-major':special?' pt-special':'');const g=svg('g',{class:cls,transform:'translate('+p.x+' '+p.y+')','data-node':n.id});
-    const t=svg('title');t.textContent=n.name;g.append(t,svg('circle',{class:'pt-hit',r:Math.max(r,rad*1.85)}));
+    g.setAttribute('aria-label',n.name);g.append(svg('circle',{class:'pt-hit',r:Math.max(r,rad*1.85)}));
     if(major){const corners=Array.from({length:center?8:6},(_,i)=>{const th=-Math.PI/2+2*Math.PI*i/(center?8:6);return Math.cos(th)*r+','+Math.sin(th)*r;});g.append(svg('polygon',{class:'pt-shape',points:corners.join(' ')}));}
     else g.append(svg('circle',{class:'pt-shape',r}));
     if(!center&&cat!=='other'){const gl=svg('path',{class:'pt-glyph',d:CATEGORY[cat][1],transform:'scale('+r*.58+')'});g.append(gl);}
@@ -93,7 +102,7 @@ function mount(root,opts={}){
   }
   const halo=svg('circle',{class:'pt-halo'}),label=svg('text',{'paint-order':'stroke',stroke:'#0e1314','stroke-linejoin':'round',fill:'#ffedc2','font-family':'system-ui, sans-serif','font-weight':650});top.append(halo,label);
   let W=900,H=620,scale=1,baseScale=1,cx=(minX+maxX)/2,cy=(minY+maxY)/2,touched=false;
-  function paintCamera(){if(dead)return;scene.classList.toggle('pt-close',rad*scale>=4.4);el.map.setAttribute('viewBox','0 0 '+W+' '+H);scene.setAttribute('transform','translate('+W/2+' '+H/2+') scale('+scale+') translate('+(-cx)+' '+(-cy)+')');el.scale.textContent=Math.round(scale/baseScale*100)+'%';const p=pos.get(selected);if(p){const rr=nodeEls.get(selected)?.r||rad;halo.setAttribute('cx',p.x);halo.setAttribute('cy',p.y);halo.setAttribute('r',rr+4/scale);label.setAttribute('x',p.x+rr+8/scale);label.setAttribute('y',p.y+4/scale);label.setAttribute('font-size',12/scale);label.setAttribute('stroke-width',3/scale);label.textContent=graph.nodes.get(selected)?.name||'';}}
+  function paintCamera(){if(dead)return;hideHover();scene.classList.toggle('pt-close',rad*scale>=4.4);el.map.setAttribute('viewBox','0 0 '+W+' '+H);scene.setAttribute('transform','translate('+W/2+' '+H/2+') scale('+scale+') translate('+(-cx)+' '+(-cy)+')');el.scale.textContent=Math.round(scale/baseScale*100)+'%';const p=pos.get(selected);if(p){const rr=nodeEls.get(selected)?.r||rad;halo.setAttribute('cx',p.x);halo.setAttribute('cy',p.y);halo.setAttribute('r',rr+4/scale);label.setAttribute('x',p.x+rr+8/scale);label.setAttribute('y',p.y+4/scale);label.setAttribute('font-size',12/scale);label.setAttribute('stroke-width',3/scale);label.textContent=graph.nodes.get(selected)?.name||'';}}
   function measure(reset){const rect=el.box.getBoundingClientRect();if(!rect.width||!rect.height)return;const old=baseScale;W=rect.width;H=rect.height;baseScale=Math.min(W/Math.max(1,maxX-minX+rad*14),H/Math.max(1,maxY-minY+rad*16))*.93;if(!touched||reset){cx=(minX+maxX)/2;cy=(minY+maxY)/2;scale=baseScale;}else if(old>0){scale=scale/old*baseScale;}paintCamera();}
   const clampScale=v=>Math.min(Math.max(baseScale*24,Math.min(10,16/rad)),Math.max(baseScale*.55,v));
   function point(e){const r=el.map.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
@@ -110,6 +119,69 @@ function mount(root,opts={}){
     paintCamera();
   }
   function list(items,cls){const ul=dom('ul',cls);for(const item of items)if(item)ul.append(dom('li','',item));return ul;}
+  // Use the same descriptions in the floating card and the pinned inspector.
+  function nodeModText(m){
+    const known=graph.version==='2.5.71+39648f11f9' ? global.POTC_FLAG_EFFECTS : null;
+    if(m.kind==='Flag' && known && Object.prototype.hasOwnProperty.call(known,m.flag))return known[m.flag];
+    if(m.when||m.per||m.conditional)return modLine(m);
+    const stat=m.key||m.stat, value=m.value??m.bps;
+    if(!stat || !Number.isFinite(value))return modLine(m);
+    const name=pretty(stat.replace(/(?:Bps|Flat)$/,''));
+    const tags=arr(m.tags).map(t=>t.startsWith('redemption_type:')?pretty(t.slice(16)).replace(/^(sfx|tts)$/i,x=>x.toUpperCase())+' redemptions':pretty(t));
+    const suffix=tags.length?' · '+tags.join(', '):'';
+    if(m.kind==='AddPct'||m.kind==='MorePct')return number(Math.abs(value)/100)+'% '+(m.kind==='AddPct'?(value<0?'reduced':'increased'):(value<0?'less':'more'))+' '+name+suffix;
+    if(m.kind==='AddFlat')return signed(stat.endsWith('Bps')?value/100:value)+(stat.endsWith('Bps')?'%':'')+' to '+name+suffix;
+    return modLine(m);
+  }
+  function effectLines(n,option){
+    const effectLine=e=>e?.type==='GrantSkillPoints'?'+'+number(e.amount)+' passive points':e?.type?pretty(e.type)+(e.key?' · '+pretty(e.key):'')+(e.amount!=null?' · '+number(e.amount):''):'';
+    return unique([...arr(n.modifiers).map(nodeModText),...arr(option?.modifiers).map(nodeModText),...arr(n.effects).map(effectLine)].filter(Boolean));
+  }
+  let hovered=null, escapeNode=null;
+  el.hovercard.id='potc-passive-tooltip-'+(++tooltipSequence);
+  function hideHover(){
+    if(hovered!==null){const node=nodeEls.get(hovered)?.el;node?.removeAttribute('data-hovered');node?.removeAttribute('aria-describedby');}
+    hovered=null;el.hovercard.hidden=true;
+  }
+  function showHover(event){
+    if(event.pointerType==='touch'||event.buttons||pointers.size){hideHover();return;}
+    const id=event.target.closest?.('[data-node]')?.dataset.node;
+    if(!id){escapeNode=null;hideHover();return;}
+    if(id===escapeNode||id===hovered)return;
+    escapeNode=null; hideHover();
+    const n=graph.nodes.get(id);if(!n)return;
+    const isRoot=id===graph.root, status=isRoot?'Starting point':model.allocated.has(id)?'Allocated':'Unallocated';
+    const option=n.options?.find(o=>o.id===model.choices.get(id)), effects=effectLines(n,option);
+    const card=el.hovercard,head=dom('div','pt-hover-head'),body=dom('div','pt-hover-body');
+    if(!isRoot&&n.type!=='small')head.append(dom('span','pt-hover-kind',pretty(n.type||'Passive')));
+    head.append(dom('strong','pt-hover-name',n.name));
+    const importedText=String(n.description||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+    const lines=importedText.length ? unique([...importedText,...arr(option?.modifiers).map(nodeModText)]) : effects;
+    if(lines.length){
+      const ul=dom('ul','pt-hover-effects');for(const line of lines.slice(0,5))ul.append(markedLine(line.length>190?line.slice(0,187)+'…':line));body.append(ul);
+      if(lines.length>5)body.append(dom('small','pt-hover-note','+'+(lines.length-5)+' more in the inspector'));
+    }
+    if(n.options?.length)body.append(dom('span','pt-hover-note',option?'Choice: '+option.name:'Choose one of '+n.options.length+' options.'));
+    if(n.placeholder||(!lines.length&&!n.options?.length)){
+      body.append(dom('span','pt-hover-note',n.placeholder?'Coming soon in this tree.':isRoot?'Every player starts here.':n.type==='gateway'?'Connects to its paired gateway.':n.type==='jewel'?'Socket a jewel in game to gain its effects.':'No modifier listed in this tree.'));
+    }
+    const flavour=n.flavour||(n.id==='ks_from_behind' && graph.version==='2.5.71+39648f11f9'?'He kept his eyes on the chat. The ban came from the other direction.':'');
+    if(flavour)body.append(dom('p','pt-hover-flavour',flavour.length>200?flavour.slice(0,197)+'…':flavour));
+    const blocked=model.allocated.has(id)&&!isRoot?model.refundInfo(id):null;
+    body.append(dom('div','pt-hover-state',blocked&&!blocked.ok?status+' · '+blocked.reason:status));
+    const hint=dom('div','pt-hover-hint');hint.append(dom('kbd','','Click'),dom('span','','Inspect'),dom('kbd','','Esc'),dom('span','','Dismiss'));
+    card.replaceChildren(head,body,hint);card.hidden=false;hovered=id;
+    const nodeEl=nodeEls.get(id).el;nodeEl.setAttribute('data-hovered','');nodeEl.setAttribute('aria-describedby',card.id);
+    // Measure once per node. Keep the card inside the visible map and flip it at an edge.
+    const box=el.box.getBoundingClientRect(), pad=7, gap=14;
+    const left=Math.max(0,-box.left)+pad, top=Math.max(0,-box.top)+pad;
+    const right=Math.min(box.width,(global.innerWidth||box.right)-box.left)-pad;
+    const bottom=Math.min(box.height,(global.innerHeight||box.bottom)-box.top)-pad;
+    const w=card.offsetWidth, h=card.offsetHeight, x=event.clientX-box.left, y=event.clientY-box.top;
+    const fit=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+    card.style.left=fit(x+gap+w<=right?x+gap:x-gap-w,left,right-w)+'px';
+    card.style.top=fit(y+gap+h<=bottom?y+gap:y-gap-h,top,bottom-h)+'px';
+  }
   function side(n,s){
     const panel=el.panel;const allocated=model.allocated.has(n.id),isRoot=n.id===graph.root;
     const head=dom('div','pt-sidehead');head.append(dom('div','pt-kicker','Node inspector'),dom('span','pt-label',isRoot?'Start':pretty(n.type||'Passive')));
@@ -117,8 +189,7 @@ function mount(root,opts={}){
     if(n.description)bits.push(dom('p','pt-dim',n.description));
     if(isRoot)bits.push(dom('p','pt-dim','Every plan starts here. Select any connected node or find a passive by name to inspect the route.'));
     const option=n.options?.find(o=>o.id===model.choices.get(n.id));
-    const effectLine=e=>e?.type==='GrantSkillPoints'?'+'+number(e.amount)+' passive points':e?.type?pretty(e.type)+(e.key?' · '+pretty(e.key):'')+(e.amount!=null?' · '+number(e.amount):''):'';
-    const effects=unique([...arr(n.modifiers).map(modLine),...arr(option?.modifiers).map(modLine),...arr(n.effects).map(effectLine)].filter(Boolean));
+    const effects=effectLines(n,option);
     if(effects.length)bits.push(dom('h4','','Node effects'),list(effects,'pt-effects'));
     if(n.options?.length){const label=dom('label','pt-dim','Node choice');const sel=dom('select');sel.dataset.action='choice';sel.setAttribute('aria-label','Node choice');sel.disabled=!allocated;sel.add(new Option(allocated?'Choose an option':'Allocate node to choose',''));for(const o of n.options)sel.add(new Option(o.name,o.id));sel.value=model.choices.get(n.id)||'';label.append(sel);bits.push(label);}
     if(!isRoot&&!allocated){
@@ -192,10 +263,15 @@ function mount(root,opts={}){
   on(el.fit,'click',()=>{touched=false;measure(true);});on(el.center,'click',()=>{pick(graph.root);center(graph.root,true);});
   on(el.map,'wheel',e=>{e.preventDefault();const p=point(e);zoomAt(scale*Math.exp(-Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1)))*.0028),p.x,p.y);},{passive:false});
   const pointers=new Map();let suppressClick=false,lastMid=null,lastPinch=0;
+  on(el.map,'pointerover',showHover);
+  on(el.map,'pointerleave',()=>{escapeNode=null;hideHover();});
+  on(document,'keydown',e=>{if(e.key==='Escape'&&hovered!==null){escapeNode=hovered;hideHover();}});
+  on(global,'blur',hideHover);
+  on(global,'scroll',hideHover,{passive:true,capture:true});
   function pinch(){const ps=[...pointers.values()];if(ps.length<2)return null;const [a,b]=ps;return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
-  on(el.map,'pointerdown',e=>{if(e.button!==0)return;const p=point(e);if(!pointers.size)suppressClick=false;pointers.set(e.pointerId,{...p,x0:p.x,y0:p.y,id:e.target.closest?.('[data-node]')?.dataset.node||null});
+  on(el.map,'pointerdown',e=>{hideHover();if(e.button!==0)return;const p=point(e);if(!pointers.size)suppressClick=false;pointers.set(e.pointerId,{...p,x0:p.x,y0:p.y,id:e.target.closest?.('[data-node]')?.dataset.node||null});
     try{el.map.setPointerCapture(e.pointerId);}catch{}focusMap();const pair=pinch();if(pair){suppressClick=true;lastMid=pair;lastPinch=pair.d;}});
-  on(el.map,'pointermove',e=>{const a=pointers.get(e.pointerId);if(!a)return;const p=point(e),dx=p.x-a.x,dy=p.y-a.y;a.x=p.x;a.y=p.y;
+  on(el.map,'pointermove',e=>{const a=pointers.get(e.pointerId);if(!a){showHover(e);return;}const p=point(e),dx=p.x-a.x,dy=p.y-a.y;a.x=p.x;a.y=p.y;
     const pair=pinch();if(pair){if(lastMid){cx-=(pair.x-lastMid.x)/scale;cy-=(pair.y-lastMid.y)/scale;zoomAt(scale*pair.d/lastPinch,pair.x,pair.y);}lastMid=pair;lastPinch=pair.d;return;}
     if(!suppressClick&&Math.hypot(p.x-a.x0,p.y-a.y0)<4)return;
     // Include the pre-threshold movement on first drag.

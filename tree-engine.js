@@ -67,7 +67,7 @@
         return {id:o.id,name:short(o.name||o.text||o.id),modifiers:mods(o.modifiers)};
       });
       assert(new Set(options.map(o=>o.id)).size===options.length,'Duplicate passive choice.');
-      const n={id,name:short(src.name || src.displayName || id),description:short(src.description,1600),type:short(src.type||'small'),
+      const n={id,name:short(src.name || src.displayName || id),description:short(src.description,1600),flavour:short(src.flavour || src.flavor,420),type:short(src.type||'small'),
         x,y,cost,tags:strings(src.tags),attribute:short(src.attribute),modifiers:mods(src.modifiers),effects:(Array.isArray(src.effects)?src.effects:[]).slice(0,128),
         options,poor:!!src.poor,placeholder:!!src.placeholder,neighbors:[],gate:src.requirements || null};
       n.grant=n.effects.reduce((v,e)=>v+(e?.type==='GrantSkillPoints'&&natural(e.amount,MAX_BUDGET)?e.amount:0),0);
@@ -88,12 +88,13 @@
     edges.sort((a,b)=>cmp(a[0],b[0])||cmp(a[1],b[1])); for(const n of nodes.values())n.neighbors.sort(cmp);
     const graph={version,root,nodes,edges};return graph;
   }
-  function connected(graph,set) {
-    if(!set.has(graph.root))return false;
+  function reachableCount(graph,set) {
+    if(!set.has(graph.root))return 0;
     const seen=new Set([graph.root]), stack=[graph.root];
     while(stack.length){const id=stack.pop();for(const next of graph.nodes.get(id).neighbors)if(set.has(next)&&!seen.has(next)){seen.add(next);stack.push(next);}}
-    return seen.size===set.size;
+    return seen.size;
   }
+  function connected(graph,set) { return set.has(graph.root)&&reachableCount(graph,set)===set.size; }
   function totals(g,nodes) {
     let spent=0,granted=0;for(const id of nodes){const n=g.nodes.get(id);spent+=n.cost;granted+=n.grant;}return {spent,granted};
   }
@@ -236,13 +237,18 @@
       return minBalance<0?fail('This route needs '+(-minBalance)+' more point'+(minBalance===-1?'':'s')+' in the budget.',report):ok(report);
     }
     allocate(id){const r=this.route(id);if(!r.ok||!r.path.length)return r;this._save();for(const n of r.path)this.allocated.add(n);return r;}
-    refund(id){
+    refundInfo(id){
       if(id===this.graph.root)return fail('The start node must stay allocated.');
       if(!this.allocated.has(id))return fail('This node is not allocated.');
       const n=this.graph.nodes.get(id),set=new Set(this.allocated);set.delete(id);
-      if(!connected(this.graph,set))return fail('Refund the nodes past this connection first.');
+      const disconnected=set.size-reachableCount(this.graph,set);
+      if(disconnected)return fail('Refund the '+disconnected+' passive skill'+(disconnected===1?'':'s')+' further along first.',{disconnected});
       const {spent,granted}=totals(this.graph,this.allocated);
       if(n.grant>this.budget+granted-spent)return fail('Keep '+n.grant+' points unspent before refunding this point-granting node.');
+      return ok({disconnected:0});
+    }
+    refund(id){
+      const info=this.refundInfo(id);if(!info.ok)return info;
       this._save();this.allocated.delete(id);this.choices.delete(id);return ok();
     }
     setChoice(id,choice){const n=this.graph.nodes.get(id);if(!this.allocated.has(id)||!n)return fail('Allocate the choice node first.');

@@ -87,3 +87,13 @@ test('routes around a locked reward keystone when an eligible path exists',()=>{
   assert.deepEqual(T.createPlan(g,{allocated:['start'],budget:5}).route('goal').path,['long','longer','goal']);
   assert.deepEqual(T.createPlan(g,{budget:5}).route('goal').path,['ks_gdpr','goal']);
 });
+
+test('looking at a refund reports exactly how many nodes would detach and never changes the plan',()=>{
+  const p=T.createPlan(fixture(),{budget:10});p.allocate('leaf');
+  const before=p.exportPlan(),undo=p.canUndo;
+  assert.equal(p.refundInfo('a').disconnected,2);
+  assert.equal(p.refundInfo('end').disconnected,1);
+  assert.equal(p.refundInfo('leaf').ok,true);
+  assert.deepEqual(p.exportPlan(),before);assert.equal(p.canUndo,undo);
+  p.allocate('b');assert.equal(p.refundInfo('a').ok,true);
+});
