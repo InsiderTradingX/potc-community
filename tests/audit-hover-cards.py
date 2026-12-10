@@ -15,7 +15,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = 'https://insidertradingx.github.io/potc-community/?v=0.4.3'
+PUBLIC = 'https://insidertradingx.github.io/potc-community/?v=0.4.3-verified'
 # Drive the pointer handler on every SVG node, including nodes smaller than a
 # physical pixel in the default view. Read the text DOM after each event.
 READ_CARDS = """() => {

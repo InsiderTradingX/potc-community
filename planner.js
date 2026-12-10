@@ -14,18 +14,8 @@ function characterHoverOverlays(pack, tree) {
   if(jewels && typeof jewels==='object' && !Array.isArray(jewels)) {
     for (const [id,inst] of Object.entries(jewels)) {
       if(!safeId(id)||!own(nodes,id)||nodes[id]?.type!=='jewel'||!safeId(inst?.templateId))continue;
-      const item=own(defs,inst.templateId)?defs[inst.templateId]:null;
-      const base=inst.unidentified && item?.rarity==='unique' && own(defs,item.baseTypeId)?defs[item.baseTypeId]:null;
-      const name=(!inst.unidentified && typeof inst.rareName==='string')?inst.rareName:
-        typeof base?.name==='string'?base.name:typeof item?.name==='string'?item.name:inst.templateId;
-      // The game's jewel tooltip computes corruption, prefix, suffix and explicit lines at runtime.
-      // Keep these unknown when roll formatting would be needed. A unique template's own literal
-      // description is complete only when there are no other tooltip rows to compute.
-      const pieces=[inst.affixes?.corruptionImplicits,inst.affixes?.prefixes,inst.affixes?.suffixes,item?.explicits];
-      const exact=item && pieces.every(v=>v==null || Array.isArray(v) && v.length===0);
-      const lines=exact?(item.rarity==='unique' && typeof item.description==='string'?
-        item.description.split('\n').map(line=>line.trim()).filter(Boolean):[]):null;
-      socketedJewels[id]={name,lines};
+      const face=window.POTCJewel?.card(pack,inst);
+      if(face)socketedJewels[id]=face;
     }
   }
   return {itemGrantedBy,socketedJewels};
