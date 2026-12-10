@@ -1,0 +1,10 @@
+*.har
+*.har.json
+*character*snapshot*.json
+*player-pack*.json
+*.env
+.env*
+reports/
+private/
+__pycache__/
+*.zip

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "POTC Local Character Exporter",
+  "version": "0.3.0",
+  "description": "Read-only export of your current Path of Twitch Chat character and content pack. Runs only when clicked.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Export POTC character"
+  }
+}
