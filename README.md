@@ -2,31 +2,18 @@
 
 An unofficial, local-first build planner for Path of Twitch Chat (POTC). Not affiliated with Quin69, Twitch, or the game developers. The planner uses game data supplied by each player, not generic Path of Exile formulas. No private character, HAR, game art, or captured content pack is bundled in this release.
 
-## Use it
+## Use the planner
 
-1. Download the repository ZIP (GitHub: Code → Download ZIP), extract it, and open `index.html` in Chrome/Edge. Keep `planner.js` and `community.js` next to it. Or open the project's GitHub Pages URL once deployed.
-2. Load the included `companion` folder as an unpacked Chrome extension (`chrome://extensions` → Developer mode → Load unpacked).
-3. While logged into POTC, click the extension, export your character, and import that JSON into the planner. The extension makes read-only requests to the game's own origin only after a click. It is experimental: live-session compatibility is not verified.
-4. Alternative: capture a **sanitized** HAR with response bodies in Chrome DevTools Network, then import it directly into the planner. Do not upload or share HARs. The import needs the character summary, equipment, skill tree and content pack. Keep imported files private.
-5. Adjust priorities, inspect equipment, plan passive paths, and review legal crafting targets. Clearing the character removes the active snapshot from the interface; no local persistence is used by the planner. Exported snapshots remain on your disk.
+1. [Open Path of Twitch Building](https://insidertradingx.github.io/potc-community/). You can also [download the source ZIP](https://github.com/InsiderTradingX/potc-community/archive/refs/heads/main.zip), extract it, and open `index.html` with the two JavaScript files beside it.
+2. [Download the Chrome companion ZIP](https://github.com/InsiderTradingX/potc-community/raw/refs/heads/main/downloads/POTC_Companion_Chrome_v03.zip) and extract it. In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
+3. Sign in to POTC, open the extension on the game tab, and export your character. In the planner, click **Import HAR / companion JSON** and select your export. The experimental extension reads from the game after you click export. Compatibility with a signed-in game session remains unverified.
+4. If the export fails, you can import your own sanitized HAR with response bodies locally. The planner needs the character summary, equipment, skill tree, and content pack. Never share a HAR or exported character in a GitHub issue.
 
-## Publish your own GitHub Pages site
+Choose **Clear character** to remove the active snapshot from the interface. Exported files stay on your device.
 
-1. Create an empty repository at https://github.com/new (suggested name `potc-community`, public). Ensure the intended account is selected. Check the game's rules and obtain permission as needed before publishing; do not represent this as official.
-2. Extract the release ZIP. Upload **the contents** of its `potc-community` folder to the repository root, so `index.html`, `planner.js`, `community.js` and `companion/` are at the top level. GitHub's web uploader may skip dotfiles; `.nojekyll` is optional for this site. Alternatively use Git:
+## Where this project is published
 
-   ```sh
-   git init
-   git add .
-   git commit -m "Initial community release"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/potc-community.git
-   git push -u origin main
-   ```
-
-3. Repository Settings → Pages → Deploy from a branch → `main` / `(root)` → Save. Enable Issues in Settings → General if needed. The site URL appears under Pages. Typical project URL: `https://YOUR-USERNAME.github.io/potc-community/`.
-4. Create an Issues label named `observation-accepted`. Review reports before applying it. GitHub Pages automatically fills the repository name in the contribution form for standard project URLs; on local/custom hosts enter `owner/repo` manually.
-5. Optional: create a GitHub release tagged `v0.3.0` and attach a ZIP of the `companion/` folder for easier installation. No secret or token belongs in frontend code.
+The source and downloadable extension are on [`main`](https://github.com/InsiderTradingX/potc-community/tree/main). GitHub Pages serves the root of [`gh-pages`](https://github.com/InsiderTradingX/potc-community/tree/gh-pages). When updating the website, publish the tested site changes to that branch. The [deployment history](https://github.com/InsiderTradingX/potc-community/deployments) shows when each update went live.
 
 ## Community data workflow
 
@@ -36,7 +23,7 @@ Maintainers: review for relevance, valid game-definition IDs, duplicates, versio
 
 ```sh
 # Python 3; no dependencies. Read accepted public issues only, without credentials.
-python tools/aggregate.py --github YOUR-USERNAME/potc-community --out community-summary.json
+python tools/aggregate.py --github InsiderTradingX/potc-community --out community-summary.json
 # Or process manually reviewed individual downloaded JSON reports locally.
 python tools/aggregate.py reports/*.json --out community-summary.json
 ```
