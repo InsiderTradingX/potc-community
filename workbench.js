@@ -40,6 +40,7 @@
       baselineIds:baseline?.ids || [],
       baselineChoices:baseline?.choices || {},
       availablePoints:baseline?.points ?? 0,
+      itemGrantedBy:baseline?.itemGrantedBy, socketedJewels:baseline?.socketedJewels,
       onImport:() => byId('file').click()
     };
     mountPoint.replaceChildren();
@@ -91,7 +92,7 @@
   window.addEventListener('potc-character-change', e => {
     const c = e.detail;
     if (!c) { startReference(); return; }
-    try { mount(c.pack,{ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints}); }
+    try { mount(c.pack,{ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints,itemGrantedBy:c.itemGrantedBy,socketedJewels:c.socketedJewels}); }
     catch (error) {
       startReference();
       byId('status').textContent = 'Character loaded for analysis. Its passive tree could not be opened: '+error.message;

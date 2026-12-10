@@ -22,7 +22,9 @@ The extension is experimental. Compatibility with a live signed-in game session 
 
 ## Data and calculation scope
 
-The bundled reference comes from the [public POTC player pack](https://potc.quin69.tv/assets/player-pack-AotQ1qZX.json), version `2.5.71+39648f11f9`. It contains **1,182 passives and 1,265 connections**. The index keeps short names, identifiers, coordinates, connections, choices and structured effects. The index omits illustrations, lore, character data and the full player pack. The hover card uses a flavor line supplied in the design reference for From Behind and shows available flavor text from locally imported trees. For a newer version, a character import uses its own pack. The map is rendered locally and needs no game connection.
+The bundled reference uses the [POTC 2.5.71 player pack](https://potc.quin69.tv/assets/player-pack-AotQ1qZX.json). The full passive tree is identical in the [2.5.72 player pack](https://potc.quin69.tv/assets/player-pack-MZiEvQHW.json), including the wording, numbers and units on all **1,182 passives**. Saved plans keep the same reference version so existing links still open.
+
+Hover cards use the game's authored node names, effect lines, flavour text, commands and choice descriptions. All 1,170 nonempty descriptions keep their line order. The 12 empty jewel sockets have no passive modifiers of their own. The two choice nodes each list 11 options until you choose one. The node inspector also shows the complete text. The map and its reference cards work offline. Importing a character uses the source text from that character's pack when present.
 
 Routes minimize the point cost of new nodes on the connected graph. The budget is a planning input, not an estimate of your points at a given level. Stat changes compare passive modifiers against the starting tree. Tagged modifiers are kept separate. Conditional effects, unlocks, jewel contents and some keystone interactions need in-game verification. The planner does not predict every final character stat, refund currency cost or in-game eligibility rule. For example, GDPR changes how challenge rewards affect the point budget.
 
@@ -40,7 +42,7 @@ node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-For an interactive browser check, install Python Playwright and its Chromium browser, then run `python3 tests/browser-smoke.py`.
+Install Python Playwright and its Chromium browser to run `python3 tests/browser-smoke.py` for desktop/mobile interactions. Run `python3 tests/audit-hover-cards.py player-pack-HASH.json` to compare the rendered cards and every selected option with a standalone official pack. Add `--deployed` to test the published planner. Both commands accept `POTC_CHROMIUM` for an existing browser binary.
 
 ## Community data workflow
 

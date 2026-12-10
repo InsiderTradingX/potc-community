@@ -1,5 +1,36 @@
 'use strict';const $=id=>document.getElementById(id);let D=null,P,S,E,T,L,A,N,items,byId,baseStats,tab='Overview',search='',dbType='affixes',weights=[70,40,45,65,0],duration=1800,pen=0,depth=3;const tabs=['Overview','Gear','Passives','Crafting','Timeouts','Database'];const labels={banResistanceBps:'Ban resistance',maximumBanResistanceBps:'Max ban resistance',banArmorFlat:'Ban armour',banEvasionRatingFlat:'Ban evasion rating',banEvasionChanceBps:'Ban evasion',banShieldFlat:'Ban shield',stunAvoidChanceBps:'Stun avoidance',maxLife:'Maximum life',maxMana:'Maximum mana',strength:'Strength',dexterity:'Dexterity',intelligence:'Intelligence',luck:'Luck',luckChanceBps:'Luck chance',chatLengthFlat:'Chat length bonus',experienceBps:'Increased XP',goldMoreBps:'More gold',goldFoundBps:'Gold per hour watched',goldSurpassChanceBps:'Gold surplus chance',durationBps:'Duration',baseDurationFlat:'Base Duration',refundChanceBps:'Refund chance',chargeCapFlat:'Maximum charges',skipAvoidanceBps:'Skip avoidance',skillManaCostReductionBps:'Reduced mana cost',emotesPerMessageFlat:'Emotes per message bonus',gifsPerDayFlat:'GIFs/day bonus',messageSizeBps:'Message size',marbleWeightBps:'Pawn weight',marbleSpeedBps:'Pawn speed',marbleSizeBps:'Pawn size',toxicityMultiplierBps:'Toxicity gained',reducedAttributeRequirementsBps:'Reduced attribute requirements'};const h=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const num=x=>Number.isFinite(+x)?+x:0, fmt=x=>Number(x).toLocaleString(undefined,{maximumFractionDigits:2}), stat=k=>labels[k]||k.replace(/([a-z])([A-Z])/g,'$1 $2'), val=(k,v)=>fmt(k.endsWith('Bps')?v/100:v)+(k.endsWith('Bps')?'%':''), signed=(k,v)=>(v>0?'+':'')+val(k,v), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const name=i=>i.rareName?`${i.rareName} · ${P.items[i.templateId]?.name||i.templateId}`:P.items[i.templateId]?.name||i.templateId;const gear=i=>(P.items[i.templateId]?.slots||[]).length>0;const ids=()=>new Set(T.state.allocatedNodeIds);const equipped=i=>Object.values(E.equipped).includes(i.id);const slotname=s=>s.replaceAll('_',' ');const slotsFor=i=>E.slots.filter(s=>!s.locked&&s.takes.some(x=>(P.items[i.templateId]?.slots||[]).includes(x))).map(s=>s.id);const req=i=>{let r=P.items[i.templateId]?.requirements||{},bad=[];for(let k of ['level','strength','dexterity','intelligence']){let required=k==='level'?num(r[k]):Math.ceil(num(r[k])*(1-clamp(num(baseStats.reducedAttributeRequirementsBps),0,10000)/10000));if(required>num(k==='level'?S.level:baseStats[k]))bad.push(`${k} ${required}`)}return bad};
-function init(){P=D.pack;S=D.summary;E=D.equipment;T=D.tree;L=D.lootbox||{};A={...P.affixes.prefixes,...P.affixes.suffixes};N=P.tree.nodes;items=E.inventory.tabs.flatMap(t=>t.items.map(x=>({...x.itemInstance,tab:t.id})));byId=Object.fromEntries(items.map(i=>[i.id,i]));baseStats={...E.derived};render();$('save').disabled=false;$('reset').disabled=false;window.communityPack=P;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:{pack:P,allocated:T.state.allocatedNodeIds,choices:T.state.nodeChoices||{},available:T.availablePoints,challengePoints:window.POTCTreeEngine?.challengePoints?.(P,T)??null}}))}
+// Build hover-only overlays from the local snapshot. Do not put item records in the tree model or plan export.
+function characterHoverOverlays(pack, tree) {
+  const itemGrantedBy=Object.create(null), socketedJewels=Object.create(null);
+  const defs=pack?.items||{}, nodes=pack?.tree?.nodes||{};
+  const own=(obj,id)=>obj!=null && Object.prototype.hasOwnProperty.call(obj,id);
+  const safeId=id=>typeof id==='string' && /^[a-zA-Z0-9_.:+-]{1,160}$/.test(id);
+  for(const grant of Array.isArray(tree?.itemAllocations)?tree.itemAllocations:[]) {
+    const node=grant?.nodeId, item=grant?.itemTemplateId;
+    if(!safeId(node)||!own(nodes,node)||!safeId(item))continue;
+    itemGrantedBy[node]=own(defs,item)&&typeof defs[item]?.name==='string'?defs[item].name:item;
+  }
+  const jewels=tree?.state?.socketedJewels;
+  if(jewels && typeof jewels==='object' && !Array.isArray(jewels)) {
+    for (const [id,inst] of Object.entries(jewels)) {
+      if(!safeId(id)||!own(nodes,id)||nodes[id]?.type!=='jewel'||!safeId(inst?.templateId))continue;
+      const item=own(defs,inst.templateId)?defs[inst.templateId]:null;
+      const base=inst.unidentified && item?.rarity==='unique' && own(defs,item.baseTypeId)?defs[item.baseTypeId]:null;
+      const name=(!inst.unidentified && typeof inst.rareName==='string')?inst.rareName:
+        typeof base?.name==='string'?base.name:typeof item?.name==='string'?item.name:inst.templateId;
+      // The game's jewel tooltip computes corruption, prefix, suffix and explicit lines at runtime.
+      // Keep these unknown when roll formatting would be needed. A unique template's own literal
+      // description is complete only when there are no other tooltip rows to compute.
+      const pieces=[inst.affixes?.corruptionImplicits,inst.affixes?.prefixes,inst.affixes?.suffixes,item?.explicits];
+      const exact=item && pieces.every(v=>v==null || Array.isArray(v) && v.length===0);
+      const lines=exact?(item.rarity==='unique' && typeof item.description==='string'?
+        item.description.split('\n').map(line=>line.trim()).filter(Boolean):[]):null;
+      socketedJewels[id]={name,lines};
+    }
+  }
+  return {itemGrantedBy,socketedJewels};
+}
+function init(){P=D.pack;S=D.summary;E=D.equipment;T=D.tree;L=D.lootbox||{};A={...P.affixes.prefixes,...P.affixes.suffixes};N=P.tree.nodes;items=E.inventory.tabs.flatMap(t=>t.items.map(x=>({...x.itemInstance,tab:t.id})));byId=Object.fromEntries(items.map(i=>[i.id,i]));baseStats={...E.derived};render();$('save').disabled=false;$('reset').disabled=false;window.communityPack=P;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:{pack:P,allocated:T.state.allocatedNodeIds,choices:T.state.nodeChoices||{},available:T.availablePoints,challengePoints:window.POTCTreeEngine?.challengePoints?.(P,T)??null,...characterHoverOverlays(P,T)}}))}
 function roll(m,r=.5){let a=num(m.min),b=num(m.max),s=num(m.step)||1,n=Math.floor(Number(((b-a)/s).toFixed(6)))+1;return Number((a+Math.min(n-1,Math.floor(clamp(r,0,1)*n))*s).toFixed(6))}
 function affixes(i){return [...(i.affixes?.prefixes||[]),...(i.affixes?.suffixes||[]),...(i.affixes?.corruptionImplicits||[])]}
 function norm(m,v,tags=[]){return {key:m.stat||m.key,kind:m.kind||'AddFlat',v:v??m.value??m.bps??0,tags:[...tags,...(m.tags||[])],flag:m.flag,per:m.per,when:m.when}}

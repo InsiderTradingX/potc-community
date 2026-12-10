@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the browser's factual passive-tree index from a public POTC player-pack JSON.
+"""Generate the browser's passive-tree index and in-game tooltips from a public POTC player-pack JSON.
 
 Usage: python3 tools/generate-tree-index.py player-pack-HASH.json tree-data.js
 Obtain the file from the public game's /assets/ directory. This tool accepts only
@@ -21,6 +21,13 @@ KNOWN_NODE_TYPES = {"small", "notable", "keystone", "jewel", "gateway"}
 def token(x):
     if not isinstance(x, str) or not TOKEN.fullmatch(x):
         raise ValueError("Unrecognized game identifier")
+    return x
+
+
+def card_text(x, limit=1600):
+    # Preserve the public wording exactly, including empty descriptions and paragraph breaks.
+    if not isinstance(x, str) or len(x) > limit or any((ord(c) < 32 and c not in "\t\n\r") or ord(c) == 127 for c in x):
+        raise ValueError("Expected game tooltip text")
     return x
 
 
@@ -98,11 +105,25 @@ def generate(pack, filename):
         x, y = position(n["placement"], groups)
         node = dict(id=id_, name=name, type=n["type"], x=x, y=y, edges=edges, attribute=token(n["attribute"]),
                     modifiers=[modifier(m) for m in n["modifiers"]], effects=[effect(m) for m in n["effects"]])
+        for src, dest in (("description", "description"), ("flavour", "flavour"), ("command", "command"),
+                          ("when", "activationWhen"), ("cost", "activationCost")):
+            if src in n:
+                node[dest] = card_text(n[src])
+        if "notLive" in n:
+            if type(n["notLive"]) is not bool:
+                raise ValueError("Expected a boolean node availability flag")
+            node["notLive"] = n["notLive"]
         for key in ("poor", "placeholder"):
             if n.get(key) is True:
                 node[key] = True
         if "options" in n:
-            node["options"] = [dict(id=token(m["id"]), name=m["id"].replace("_", " ").title(), modifiers=[modifier(x) for x in m["modifiers"]]) for m in n["options"]]
+            node["options"] = []
+            for m in n["options"]:
+                oid = token(m["id"])
+                option = dict(id=oid, name=oid.replace("_", " ").title(), modifiers=[modifier(x) for x in m["modifiers"]])
+                if "text" in m:
+                    option["text"] = card_text(m["text"])
+                node["options"].append(option)
         out.append(node)
     return {"version": token(pack["version"]), "source": "https://potc.quin69.tv/assets/" + filename, "root": root, "nodes": out}
 

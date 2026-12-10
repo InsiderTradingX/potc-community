@@ -64,12 +64,22 @@
       assert(opt.length<=128,'Too many choices for a passive.');
       const options=opt.map(o=>{
         assert(dict(o)&&validId(o.id),'Invalid passive choice.');
-        return {id:o.id,name:short(o.name||o.text||o.id),modifiers:mods(o.modifiers)};
+        return {id:o.id,name:short(o.name||o.text||o.id),modifiers:mods(o.modifiers),
+          ...(typeof o.text==='string' ? {text:short(o.text,1600)} : {})};
       });
       assert(new Set(options.map(o=>o.id)).size===options.length,'Duplicate passive choice.');
-      const n={id,name:short(src.name || src.displayName || id),description:short(src.description,1600),flavour:short(src.flavour || src.flavor,420),type:short(src.type||'small'),
+      const hasSourceDescription=own(src,'description')&&typeof src.description==='string';
+      const n={id,name:short(src.displayName || src.name || id),hasSourceDescription,
+        ...(hasSourceDescription ? {description:short(src.description,1600)} : {}),
+        ...(typeof src.notLive==='boolean' ? {notLive:src.notLive} : {}),type:short(src.type||'small'),
         x,y,cost,tags:strings(src.tags),attribute:short(src.attribute),modifiers:mods(src.modifiers),effects:(Array.isArray(src.effects)?src.effects:[]).slice(0,128),
         options,poor:!!src.poor,placeholder:!!src.placeholder,neighbors:[],gate:src.requirements || null};
+      // Historical content packs put activation instructions in 'when' and 'cost'. These are text,
+      // independent of point costs and of each modifier's structured conditions.
+      for(const [field,text] of [['flavour',src.flavour??src.flavor],['command',src.command],
+        ['activationWhen',src.activationWhen??src.when],['activationCost',src.activationCost??src.cost]]) {
+        if(typeof text==='string')n[field]=short(text,1600);
+      }
       n.grant=n.effects.reduce((v,e)=>v+(e?.type==='GrantSkillPoints'&&natural(e.amount,MAX_BUDGET)?e.amount:0),0);
       assert(n.grant<=MAX_BUDGET,'Unsupported passive point grant.');
       nodes.set(id,n);

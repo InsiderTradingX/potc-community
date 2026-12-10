@@ -96,3 +96,20 @@
 .potc-tree .pt-node[data-hovered] .pt-shape{stroke:#fff3d4;stroke-width:2.2}
 @media(max-height:560px){.potc-tree .pt-hover-body{padding-top:9px;padding-bottom:7px}.potc-tree .pt-hover-flavour,.potc-tree .pt-hover-state{margin-top:7px}}
 @media(any-hover:none){.potc-tree .pt-hovercard{display:none!important}}
+
+/* Authored game lines keep their order and line breaks in both views. */
+.potc-tree .pt-hover-effects li,.potc-tree .pt-panel .pt-effects li,.potc-tree .pt-hover-flavour,.potc-tree .pt-node-flavour,.potc-tree .pt-game-use>div{white-space:pre-wrap}
+.potc-tree .pt-hover-effects li:empty,.potc-tree .pt-panel .pt-effects li:empty{min-height:1.1em}
+.potc-tree .pt-game-tag{width:max-content;max-width:100%;padding:1px 5px;margin:0 0 6px;color:#dfd3a7;border:1px solid #635939;font:600 12px/1.35 system-ui,sans-serif}
+.potc-tree .pt-game-warning{color:#d7b178}
+.potc-tree .pt-game-use{margin-top:9px;padding-top:7px;border-top:1px solid #4d4634;color:#c2b694;font-size:.92em}
+.potc-tree .pt-panel .pt-node-flavour{color:#ce996d;font:italic 15px/1.4 Georgia,serif;margin:10px 0}
+.potc-tree .pt-hover-body{overflow:auto;scrollbar-width:thin;scrollbar-color:#827458 #151510}
+.potc-tree .pt-hover-body:empty{display:none}
+.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-head{min-height:42px;padding-top:3px;padding-bottom:3px}
+.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-name{font-size:21px}
+.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-body{padding:7px 9px}
+.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-effects,.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-flavour{font-size:15px;line-height:1.17}
+.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-flavour,.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-state{margin-top:6px}
+
+.potc-tree .pt-jewel-disclosure{margin:8px 0;padding:6px 8px;border-left:2px solid #83775b;background:#171819;color:#c3c7c7;font:12px/1.35 system-ui,sans-serif}

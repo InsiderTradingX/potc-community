@@ -111,7 +111,7 @@ function mount(root,opts={}){
     else g.append(svg('circle',{class:'pt-shape',r}));
     if(!center&&cat!=='other'){const gl=svg('path',{class:'pt-glyph',d:CATEGORY[cat][1],transform:'scale('+r*.58+')'});g.append(gl);}
     if(center||major||special)g.append(svg('circle',{class:'pt-mark',r:r*(center?.48:.40)}));
-    nodes.append(g);nodeEls.set(n.id,{el:g,cls,r});const mods=arr(n.modifiers).flatMap(m=>[m?.key,m?.stat,m?.kind,m?.flag,...arr(m?.tags),modLine(m)]);nodeIndex.set(n.id,[n.name,n.id,n.type,n.attribute,n.description,...arr(n.tags),...mods,...arr(n.options).map(o=>o.name)].filter(Boolean).join(' ').toLowerCase());
+    nodes.append(g);nodeEls.set(n.id,{el:g,cls,r});const mods=arr(n.modifiers).flatMap(m=>[m?.key,m?.stat,m?.kind,m?.flag,...arr(m?.tags),modLine(m)]);nodeIndex.set(n.id,[n.name,n.id,n.type,n.attribute,n.description,...arr(n.tags),...mods,...arr(n.options).map(o=>o.text??o.name)].filter(Boolean).join(' ').toLowerCase());
   }
   const halo=svg('circle',{class:'pt-halo'}),label=svg('text',{'paint-order':'stroke',stroke:'#0e1314','stroke-linejoin':'round',fill:'#ffedc2','font-family':'system-ui, sans-serif','font-weight':650});top.append(halo,label);
   let W=900,H=620,scale=1,baseScale=1,cx=(minX+maxX)/2,cy=(minY+maxY)/2,touched=false;
@@ -151,6 +151,41 @@ function mount(root,opts={}){
     const effectLine=e=>e?.type==='GrantSkillPoints'?'+'+number(e.amount)+' passive points':e?.type?pretty(e.type)+(e.key?' · '+pretty(e.key):'')+(e.amount!=null?' · '+number(e.amount):''):'';
     return unique([...arr(n.modifiers).map(nodeModText),...arr(option?.modifiers).map(nodeModText),...arr(n.effects).map(effectLine)].filter(Boolean));
   }
+  // The floating face and the pinned view share the exact authored text. Numeric
+  // modifiers still drive route planning and comparisons independently.
+  function localEntry(table,id){
+    if(bmode!=='imported'||!table)return null;
+    return table instanceof Map?table.get(id):Object.prototype.hasOwnProperty.call(table,id)?table[id]:null;
+  }
+  function cardFace(n,touch=false){
+    const source=n.hasSourceDescription??(typeof n.description==='string');
+    const raw=source?n.description:'';
+    const jewel=n.type==='jewel'?localEntry(opts.socketedJewels,n.id):null;
+    const name=jewel?.name||n.name;
+    let lines=source?(raw===''?[]:raw.split(/\r\n|\r|\n/)):effectLines(n,null);
+    if(jewel)lines=Array.isArray(jewel.lines)?jewel.lines.filter(t=>typeof t==='string'):[];
+    const chosen=arr(n.options).find(o=>o.id===model.choices.get(n.id));
+    if(chosen){lines=[chosen.text??chosen.name];if(model.allocated.has(n.id))lines.push((touch?'Tap':'Click')+' to select another option');}
+    else if(n.options?.length)lines.push('Select One:',...n.options.map(o=>o.text??o.name));
+    if(n.placeholder)lines.unshift(n.type==='jewel'?'Jewels arrive in a later league':'Coming soon');
+    if(n.notLive===true&&!lines.includes('(not live yet)'))lines.push('(not live yet)');
+    const kind=n.placeholder?(n.type==='jewel'?'Jewel Socket':'Notable'):
+      n.type==='keystone'?'Keystone':['notable','medium','big'].includes(n.type)?'Notable':
+      n.type==='jewel'?(name==='Jewel Socket'?'':'Jewel Socket'):n.attribute==='start'?'Start':n.type==='gateway'?'Gateway':'';
+    const command=n.command||'',when=n.activationWhen||'',cost=n.activationCost||'';
+    const present=new Set([raw,n.flavour||''].join('\n').split(/\r\n|\r|\n/).map(x=>x.trim().toLowerCase()).filter(Boolean));
+    const repeated=text=>text.split(/\r\n|\r|\n/).map(x=>x.trim().toLowerCase()).filter(Boolean).every(x=>present.has(x));
+    const uses=[];if(command)uses.push('Type in chat: '+command);
+    if(when&&(!command||when.trim()!=='Type '+command+' in chat')&&!repeated(when))uses.push(when);
+    if(cost&&!repeated(cost))uses.push(cost);
+    return {name,kind,lines,flavour:n.flavour||'',poor:n.poor===true,notLive:!n.placeholder&&n.notLive===true,uses,jewelIncomplete:!!jewel&&!Array.isArray(jewel.lines)};
+  }
+  function textLines(lines,className){
+    const ul=dom('ul',className);for(const line of lines){const li=markedLine(line);if(line==='(not live yet)')li.className='pt-game-warning';ul.append(li);}return ul;
+  }
+  function gameUse(uses){
+    const group=dom('div','pt-game-use');for(const t of uses)group.append(dom('div','',t));return group;
+  }
   let hovered=null, escapeNode=null;
   el.hovercard.id='potc-passive-tooltip-'+(++tooltipSequence);
   function hideHover(){
@@ -164,25 +199,20 @@ function mount(root,opts={}){
     if(id===escapeNode||id===hovered)return;
     escapeNode=null; hideHover();
     const n=graph.nodes.get(id);if(!n)return;
-    const isRoot=id===graph.root, status=isRoot?'Starting point':model.allocated.has(id)?'Allocated':'Unallocated';
-    const option=n.options?.find(o=>o.id===model.choices.get(id)), effects=effectLines(n,option);
+    const isRoot=id===graph.root, allocated=model.allocated.has(id),face=cardFace(n);
     const card=el.hovercard,head=dom('div','pt-hover-head'),body=dom('div','pt-hover-body');
-    if(!isRoot&&n.type!=='small')head.append(dom('span','pt-hover-kind',pretty(n.type||'Passive')));
-    head.append(dom('strong','pt-hover-name',n.name));
-    const importedText=String(n.description||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
-    const lines=importedText.length ? unique([...importedText,...arr(option?.modifiers).map(nodeModText)]) : effects;
-    if(lines.length){
-      const ul=dom('ul','pt-hover-effects');for(const line of lines.slice(0,5))ul.append(markedLine(line.length>190?line.slice(0,187)+'…':line));body.append(ul);
-      if(lines.length>5)body.append(dom('small','pt-hover-note','+'+(lines.length-5)+' more in the inspector'));
-    }
-    if(n.options?.length)body.append(dom('span','pt-hover-note',option?'Choice: '+option.name:'Choose one of '+n.options.length+' options.'));
-    if(n.placeholder||(!lines.length&&!n.options?.length)){
-      body.append(dom('span','pt-hover-note',n.placeholder?'Coming soon in this tree.':isRoot?'Every player starts here.':n.type==='gateway'?'Connects to its paired gateway.':n.type==='jewel'?'Socket a jewel in game to gain its effects.':'No modifier listed in this tree.'));
-    }
-    const flavour=n.flavour||(n.id==='ks_from_behind' && graph.version==='2.5.71+39648f11f9'?'He kept his eyes on the chat. The ban came from the other direction.':'');
-    if(flavour)body.append(dom('p','pt-hover-flavour',flavour.length>200?flavour.slice(0,197)+'…':flavour));
-    const blocked=model.allocated.has(id)&&!isRoot?model.refundInfo(id):null;
-    body.append(dom('div','pt-hover-state',blocked&&!blocked.ok?status+' · '+blocked.reason:status));
+    if(face.kind)head.append(dom('span','pt-hover-kind',face.kind));
+    if(face.notLive)head.append(dom('span','pt-hover-kind pt-game-warning','Not fully live yet'));
+    head.append(dom('strong','pt-hover-name',face.name));
+    if(face.poor)body.append(dom('div','pt-game-tag','Poor'));
+    if(face.lines.length)body.append(textLines(face.lines,'pt-hover-effects'));
+    if(face.flavour)body.append(dom('p','pt-hover-flavour',face.flavour));
+    if(face.jewelIncomplete)body.append(dom('div','pt-jewel-disclosure','Planner note · The imported jewel’s rolled modifier text is unavailable.'));
+    const blocked=allocated&&!isRoot?model.refundInfo(id):null;
+    if(blocked?.disconnected)body.append(dom('div','pt-hover-state','Refund the '+blocked.disconnected+' Passive Skill'+(blocked.disconnected===1?'':'s')+' further along first'));
+    if(face.uses.length)body.append(gameUse(face.uses));
+    const byItem=localEntry(opts.itemGrantedBy,id);
+    if(!isRoot&&!n.placeholder&&n.attribute!=='start'&&!String(n.attribute||'').startsWith('start:')){if(typeof byItem==='string'&&byItem)body.append(dom('div','pt-hover-state','Allocated by '+byItem));else if(!allocated)body.append(dom('div','pt-hover-state','Unallocated'));}
     const hint=dom('div','pt-hover-hint');hint.append(dom('kbd','','Click'),dom('span','','Inspect'),dom('kbd','','Esc'),dom('span','','Dismiss'));
     card.replaceChildren(head,body,hint);card.hidden=false;hovered=id;
     const nodeEl=nodeEls.get(id).el;nodeEl.setAttribute('data-hovered','');nodeEl.setAttribute('aria-describedby',card.id);
@@ -191,6 +221,12 @@ function mount(root,opts={}){
     const left=Math.max(0,-box.left)+pad, top=Math.max(0,-box.top)+pad;
     const right=Math.min(box.width,(global.innerWidth||box.right)-box.left)-pad;
     const bottom=Math.min(box.height,(global.innerHeight||box.bottom)-box.top)-pad;
+    // Keep every line. Compact the card on smaller viewports, then support
+    // keyboard/wheel scrolling on the hovered node if even that cannot fit.
+    card.classList.remove('pt-tooltip-compact');card.style.maxHeight=Math.max(1,bottom-top)+'px';
+    if(card.scrollHeight>bottom-top||body.scrollHeight>body.clientHeight+1)card.classList.add('pt-tooltip-compact');
+    card.toggleAttribute('data-overflow',body.scrollHeight>body.clientHeight+1);
+    if(card.hasAttribute('data-overflow')){hint.append(dom('kbd','','PgDn'),dom('span','','Scroll'));}
     const w=card.offsetWidth, h=card.offsetHeight, x=event.clientX-box.left, y=event.clientY-box.top;
     const fit=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
     card.style.left=fit(x+gap+w<=right?x+gap:x-gap-w,left,right-w)+'px';
@@ -199,13 +235,19 @@ function mount(root,opts={}){
   function side(n,s){
     const panel=el.panel;const allocated=model.allocated.has(n.id),isRoot=n.id===graph.root;
     const head=dom('div','pt-sidehead');head.append(dom('div','pt-kicker','Node inspector'),dom('span','pt-label',isRoot?'Start':pretty(n.type||'Passive')));
-    const title=dom('h3','',n.name),metadata=dom('p','pt-tech',[n.attribute&&pretty(n.attribute),...arr(n.tags).map(pretty),isRoot?'Starting point':allocated?'Allocated':'Unallocated'].filter(Boolean).join(' · '));const bits=[head,title,metadata];
-    if(n.description)bits.push(dom('p','pt-dim',n.description));
-    if(isRoot)bits.push(dom('p','pt-dim','Every plan starts here. Select any connected node or find a passive by name to inspect the route.'));
-    const option=n.options?.find(o=>o.id===model.choices.get(n.id));
-    const effects=effectLines(n,option);
-    if(effects.length)bits.push(dom('h4','','Node effects'),list(effects,'pt-effects'));
-    if(n.options?.length){const label=dom('label','pt-dim','Node choice');const sel=dom('select');sel.dataset.action='choice';sel.setAttribute('aria-label','Node choice');sel.disabled=!allocated;sel.add(new Option(allocated?'Choose an option':'Allocate node to choose',''));for(const o of n.options)sel.add(new Option(o.name,o.id));sel.value=model.choices.get(n.id)||'';label.append(sel);bits.push(label);}
+    const face=cardFace(n,global.matchMedia?.('(pointer: coarse)').matches===true);
+    const title=dom('h3','',face.name),metadata=dom('p','pt-tech',[n.attribute&&pretty(n.attribute),...arr(n.tags).map(pretty),isRoot?'Starting point':allocated?'Allocated':'Unallocated'].filter(Boolean).join(' · '));const bits=[head,title,metadata];
+    if(face.poor)bits.push(dom('div','pt-game-tag','Poor'));
+    if(face.notLive)bits.push(dom('div','pt-game-warning','Not fully live yet'));
+    if(face.lines.length)bits.push(dom('h4','','Node effects'),textLines(face.lines,'pt-effects'));
+    if(face.flavour)bits.push(dom('p','pt-node-flavour',face.flavour));
+    if(face.uses.length)bits.push(gameUse(face.uses));
+    if(face.jewelIncomplete)bits.push(dom('p','pt-tech','Planner note · The imported jewel’s rolled modifier text is unavailable.'));
+    if(n.options?.length){
+      const label=dom('label','pt-dim','Node choice'),sel=dom('select');sel.dataset.action='choice';sel.setAttribute('aria-label','Node choice');sel.disabled=!allocated;
+      sel.add(new Option(allocated?'Choose an option':'Allocate node to choose',''));for(const o of n.options)sel.add(new Option(o.text??o.name,o.id));sel.value=model.choices.get(n.id)||'';label.append(sel);bits.push(label);
+
+    }
     if(!isRoot&&!allocated){
       const p=preview;bits.push(dom('hr'),dom('h4','','Route preview'));if(p?.path?.length){bits.push(dom('p','pt-route-line',p.path.length+' node'+(p.path.length===1?'':'s')+' · '+number(p.cost)+' point'+(p.cost===1?'':'s')),dom('p','pt-route-line',p.path.map(id=>graph.nodes.get(id).name).join(' → ')));}
       if(p?.changes?.length){const d=dom('details','pt-preview-stats');d.open=true;d.append(dom('summary','','Route modifier changes'),list(p.changes.map(modLine),'pt-stats'));bits.push(d);}
@@ -275,13 +317,18 @@ function mount(root,opts={}){
   on(root,'pointerdown',e=>{if(!el.results.contains(e.target)&&e.target!==el.search){el.results.hidden=true;searchOpen=false;}});
   on(el.zin,'click',()=>zoomAt(scale*1.42));on(el.zout,'click',()=>zoomAt(scale/1.42));
   on(el.fit,'click',()=>{touched=false;measure(true);});on(el.center,'click',()=>{pick(graph.root);center(graph.root,true);});
-  on(el.map,'wheel',e=>{e.preventDefault();const p=point(e);zoomAt(scale*Math.exp(-Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1)))*.0028),p.x,p.y);},{passive:false});
+  on(el.map,'wheel',e=>{e.preventDefault();if(hovered&&el.hovercard.hasAttribute('data-overflow')&&e.shiftKey){const body=el.hovercard.querySelector('.pt-hover-body');body.scrollTop+=e.deltaY||e.deltaX;return;}const p=point(e);zoomAt(scale*Math.exp(-Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1)))*.0028),p.x,p.y);},{passive:false});
   const pointers=new Map();let suppressClick=false,lastMid=null,lastPinch=0;
   on(el.map,'pointerover',showHover);
   on(el.map,'pointerleave',()=>{escapeNode=null;hideHover();});
+  on(document,'keydown',e=>{
+    if(hovered!==null&&el.hovercard.hasAttribute('data-overflow')&&['PageDown','PageUp'].includes(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+      e.preventDefault();const body=el.hovercard.querySelector('.pt-hover-body');body.scrollTop+=(e.key==='PageDown'?1:-1)*Math.max(36,body.clientHeight*.8);
+    }
+  });
   on(document,'keydown',e=>{if(e.key==='Escape'&&hovered!==null){escapeNode=hovered;hideHover();}});
   on(global,'blur',hideHover);
-  on(global,'scroll',hideHover,{passive:true,capture:true});
+  on(global,'scroll',e=>{const target=e.target;if(target?.nodeType&&el.hovercard.contains(target))return;hideHover();},{passive:true,capture:true});
   function pinch(){const ps=[...pointers.values()];if(ps.length<2)return null;const [a,b]=ps;return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
   on(el.map,'pointerdown',e=>{hideHover();if(e.button!==0)return;const p=point(e);if(!pointers.size)suppressClick=false;pointers.set(e.pointerId,{...p,x0:p.x,y0:p.y,id:e.target.closest?.('[data-node]')?.dataset.node||null});
     try{el.map.setPointerCapture(e.pointerId);}catch{}focusMap();const pair=pinch();if(pair){suppressClick=true;lastMid=pair;lastPinch=pair.d;}});
