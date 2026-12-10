@@ -5,7 +5,7 @@ An unofficial, local-first build planner for Path of Twitch Chat (POTC). Not aff
 ## Use the planner
 
 1. [Open Path of Twitch Building](https://insidertradingx.github.io/potc-community/). You can also [download the source ZIP](https://github.com/InsiderTradingX/potc-community/archive/refs/heads/main.zip), extract it, and open `index.html` with the two JavaScript files beside it.
-2. [Download the Chrome companion ZIP](https://github.com/InsiderTradingX/potc-community/raw/refs/heads/main/downloads/POTC_Companion_Chrome_v03.zip) and extract it. In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
+2. [Download the Chrome companion ZIP](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip) and extract it. In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
 3. Sign in to POTC, open the extension on the game tab, and export your character. In the planner, click **Import HAR / companion JSON** and select your export. The experimental extension reads from the game after you click export. Compatibility with a signed-in game session remains unverified.
 4. If the export fails, you can import your own sanitized HAR with response bodies locally. The planner needs the character summary, equipment, skill tree, and content pack. Never share a HAR or exported character in a GitHub issue.
 
@@ -13,7 +13,7 @@ Choose **Clear character** to remove the active snapshot from the interface. Exp
 
 ## Where this project is published
 
-The source and downloadable extension are on [`main`](https://github.com/InsiderTradingX/potc-community/tree/main). GitHub Pages serves the root of [`gh-pages`](https://github.com/InsiderTradingX/potc-community/tree/gh-pages). When updating the website, publish the tested site changes to that branch. The [deployment history](https://github.com/InsiderTradingX/potc-community/deployments) shows when each update went live.
+GitHub Pages publishes the root of [`main`](https://github.com/InsiderTradingX/potc-community/tree/main). Push tested changes there to update the live planner. The [v0.3.0 release](https://github.com/InsiderTradingX/potc-community/releases/tag/v0.3.0) includes the Chrome companion and source archives. The [deployment history](https://github.com/InsiderTradingX/potc-community/deployments) shows when each site update went live.
 
 ## Community data workflow
 
