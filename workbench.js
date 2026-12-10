@@ -1,0 +1,92 @@
+'use strict';
+(() => {
+  const byId = id => document.getElementById(id);
+  const views = ['tree','character','community'];
+  const mountPoint = byId('visual-tree');
+  let control = null;
+  let usingCharacter = false;
+  let blankDraft = null;
+  let activeView = 'tree';
+  let nodeNames = new Map();
+
+  function drawView() {
+    const hash = location.hash.slice(1);
+    // Plan fragments select the tree, even when loaded from another workspace.
+    activeView = views.includes(hash) ? hash : 'tree';
+    for (const name of views) byId(name+'-view').hidden = name !== activeView;
+    document.querySelectorAll('.site-tabs [data-view]').forEach(a => {
+      if (a.dataset.view === activeView) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+    const titles = {tree:'Passive tree planner',character:'Character analysis',community:'Community observations'};
+    document.title = titles[activeView]+' · Path of Twitch Building';
+  }
+  function showTree() {
+    if (activeView !== 'tree') location.hash = 'tree';
+    drawView();
+  }
+  function mount(pack, baseline = null) {
+    if (!usingCharacter && control) {
+      // Keep a scratch build in memory when switching into a character.
+      try { blankDraft = control.getPlan(); } catch { blankDraft = null; }
+    }
+    if (control) control.destroy();
+    control = null;
+    usingCharacter = Boolean(baseline);
+    const options = {
+      pack, budget:60, hasCharacter:usingCharacter, challengePoints:baseline?.challengePoints ?? null,
+      sourceLabel:usingCharacter ? 'Imported character' : 'POTC reference tree',
+      baselineIds:baseline?.ids || [],
+      baselineChoices:baseline?.choices || {},
+      availablePoints:baseline?.points ?? 0,
+      onImport:() => byId('file').click()
+    };
+    mountPoint.replaceChildren();
+    control = window.POTCTree.mount(mountPoint, options);
+    if (!control || !control.getPlan()) throw new Error(control?.error || 'The passive graph or starting allocation is unsupported.');
+    const source = pack.tree || pack;
+    nodeNames = new Map(Object.values(source.nodes || {}).map(n => [n.id, n.name || n.displayName || n.id]));
+    if (!usingCharacter && blankDraft) {
+      const saved = blankDraft; blankDraft = null;
+      try { control.loadPlan(saved); } catch { /* A different tree version may invalidate the old draft. */ }
+    }
+    window.dispatchEvent(new Event('potc-workbench-ready'));
+  }
+  function reportFailure(message) {
+    const p = document.createElement('p'); p.className='tree-loading';p.setAttribute('role','alert');
+    p.textContent=message;
+    mountPoint.replaceChildren(p);
+  }
+  function startReference() {
+    try { mount(window.POTC_TREE_DATA); }
+    catch (error) { reportFailure('The passive tree could not be loaded. Try reloading the page. '+error.message); }
+  }
+  window.POTCWorkbench = {
+    showTree,
+    getNodeName(id) { return nodeNames.get(id); },
+    getPlan() {
+      if (!control) throw new Error('The passive tree is unavailable.');
+      return control.getPlan();
+    },
+    loadPlan(plan) {
+      if (!control) throw new Error('The passive tree is unavailable.');
+      const result = control.loadPlan(plan);
+      if (result === false || result?.ok === false) throw new Error(result?.reason || 'This plan cannot be opened on this tree.');
+      showTree();
+      return {ok:true};
+    }
+  };
+  byId('character-import').addEventListener('click', () => byId('file').click());
+  window.addEventListener('hashchange', drawView);
+  window.addEventListener('potc-character-change', e => {
+    const c = e.detail;
+    if (!c) { startReference(); return; }
+    try { mount(c.pack,{ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints}); }
+    catch (error) {
+      startReference();
+      byId('status').textContent = 'Character loaded for analysis. Its passive tree could not be opened: '+error.message;
+    }
+  });
+  drawView();
+  startReference();
+})();
