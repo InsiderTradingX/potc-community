@@ -12,3 +12,19 @@
 @media(max-width:900px){.site-header-inner{flex-wrap:wrap;gap:0 10px;padding-top:12px}.site-tabs{order:3;width:100%;min-height:42px;margin-top:5px;gap:24px}.site-actions{margin-left:auto}.brand-name{font-size:20px}.brand-edition{font-size:8.5px}}
 @media(max-width:530px){.site-header-inner{padding:9px 12px 0}.site-brand img{width:30px;height:30px}.site-brand{gap:6px}.brand-name{font-size:16px}.brand-edition{font-size:7px}.site-actions{gap:5px}.site-actions button{font-size:11px;padding:6px}.site-actions svg{display:none}.site-tabs{min-height:38px;gap:22px}.site-tabs a{font-size:13px}.site-footer{font-size:11px}}@media(max-width:365px){.site-header-inner{row-gap:5px}.site-actions{margin:0}.brand-name{font-size:15px}}
 #tree-view{padding:clamp(10px,1.5vw,25px) clamp(10px,2.7vw,46px) 0}.pt-map{max-width:100%}@media(max-width:530px){#tree-view{padding:8px 5px 0}}
+
+/* Keep optional tips below the workspace and addresses readable on narrow screens. */
+.site-footer .tip-panel { flex: 1 1 100%; min-width: 0; margin: 0; }
+.tip-panel > summary { width: fit-content; padding: 5px 0; font-weight: 600; color: var(--site-gold); }
+.tip-panel > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tip-card { max-width: 37rem; margin-top: 6px; padding: 14px 16px; background: #191d20; border: 1px solid var(--site-line); border-radius: 7px; font-size: 14px; color: var(--site-ink); }
+.tip-card p { margin: 0; }
+.tip-card .tip-note { margin-top: 6px; color: var(--site-muted); font-size: 13px; }
+.tip-addresses { margin: 10px 0 0; }
+.tip-addresses > div { padding: 8px 0; border-top: 1px solid var(--site-line); }
+.tip-addresses dt { font-size: 12px; font-weight: 650; color: var(--site-gold); }
+.tip-addresses dd { display: flex; align-items: center; gap: 10px; margin: 3px 0 0; }
+.tip-addresses code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; font-size: 13px; }
+.tip-addresses button { flex: none; padding: 5px 10px; min-height: 36px; }
+.tip-card .tip-feedback:not(:empty) { margin-top: 6px; color: #a9e6d3; font-size: 13px; }
+@media (pointer: coarse) { .tip-addresses button, .tip-panel > summary { min-height: 44px; } }
