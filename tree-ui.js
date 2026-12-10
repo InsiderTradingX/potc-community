@@ -23,15 +23,7 @@ const CATEGORY={
 function category(n){const a=String(n.attribute||'').toLowerCase();if(/^(armour|armor|banres|maxbanres|shield|evasion|evasive|life|unstoppable|layers)/.test(a))return 'guard';if(/^mana/.test(a))return 'mana';
   if(/^(tts|song|aisong|media|camfx|voicefx|sfx|emote|sound|chat|resub|skip|filter|blacklist|toxicity)/.test(a))return 'media';
   if(/^(gold|luck|xp|poor|lootbox|craft|sheep|marbles|boss)/.test(a))return 'gains';if(/^(strength|dexterity|intelligence|allattr)/.test(a))return 'attr';return 'other';}
-function modLine(m){
-  if(typeof m==='string')return m;
-  if(!m||typeof m!=='object')return '';
-  const key=m.key||m.stat||'',kind=m.kind||'',v=m.value??m.v??m.bps, tags=arr(m.tags);
-  if(kind==='Flag')return pretty(m.flag||key||'Special effect');
-  if(kind==='GrantSkillPoints')return '+'+number(v??m.amount)+' passive points';
-  if(!key)return pretty(kind||m.flag||'Special effect');
-  const modPct=kind==='AddPct'||kind==='MorePct',basis=/Bps$/.test(key),label=pretty(key.replace(/Bps$/,'').replace(/Flat$/,''));
-  const unit=modPct?(kind==='MorePct'?'% more':'% increased'):basis?'%':'';
+function qualifierSuffix(m){
   const qualifiers=[];
   if(m.when?.recently)qualifiers.push('if '+(m.when.not?'no recent ':'recent ')+pretty(m.when.recently).toLowerCase());
   else if(m.when?.charges)qualifiers.push('when charges = '+String(m.when.charges));
@@ -39,13 +31,34 @@ function modLine(m){
   else if(m.when||m.conditional)qualifiers.push('conditional');
   if(m.per?.source)qualifiers.push('per '+(m.per.every>1?number(m.per.every)+' ':'')+(m.per.type?pretty(m.per.type)+' ':'')+pretty(m.per.source).toLowerCase());
   else if(m.per)qualifiers.push('conditional scaling');
-  return (Number.isFinite(v)?signed((modPct||basis)?v/100:v)+unit+' ':'')+label+(tags.length?' · '+tags.map(pretty).join(', '):'')+(qualifiers.length?' · '+qualifiers.join(', '):'');
+  return qualifiers.length?' · '+qualifiers.join(', '):'';
+}
+function durationText(m){
+  const line=global.POTCDuration?.formatLine(m);
+  return typeof line==='string'?line+qualifierSuffix(m):null;
+}
+function modLine(m){
+  if(typeof m==='string')return m;
+  if(!m||typeof m!=='object')return '';
+  const duration=durationText(m);if(duration!==null)return duration;
+  const key=m.key||m.stat||'',kind=m.kind||'',v=m.value??m.v??m.bps, tags=arr(m.tags);
+  if(kind==='Flag')return pretty(m.flag||key||'Special effect');
+  if(kind==='GrantSkillPoints')return '+'+number(v??m.amount)+' passive points';
+  if(!key)return pretty(kind||m.flag||'Special effect');
+  const modPct=kind==='AddPct'||kind==='MorePct',basis=/Bps$/.test(key),label=pretty(key.replace(/Bps$/,'').replace(/Flat$/,''));
+  const unit=modPct?(kind==='MorePct'?'% more':'% increased'):basis?'%':'';
+  return (Number.isFinite(v)?signed((modPct||basis)?v/100:v)+unit+' ':'')+label+(tags.length?' · '+tags.map(pretty).join(', '):'')+qualifierSuffix(m);
 }
 let tooltipSequence=0;
 function markedLine(text){
-  const li=dom('li'),terms=/(Ban Resistance|Evade|Timeouts?|Luck|Maximum Life|Mana|Charges?|SFX Redemptions|TTS Redemptions)/gi;
+  const li=dom('li');
+  // Match the complete scoped stat label while leaving the amount and conditions unstyled.
+  const durations=/\b(?:(?:[A-Z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*|&)[ \t]+)*Duration\b/g;
+  const terms=/(Ban Resistance|Evade|Timeouts?|Luck|Maximum Life|Mana|Charges?|SFX Redemptions|TTS Redemptions)/gi;
+  const spans=[...text.matchAll(durations),...text.matchAll(terms)].sort((a,b)=>a.index-b.index||b[0].length-a[0].length);
   let start=0;
-  for(const m of text.matchAll(terms)){
+  for(const m of spans){
+    if(m.index<start)continue;
     li.append(text.slice(start,m.index),dom('span','pt-hover-term',m[0]));start=m.index+m[0].length;
   }
   li.append(text.slice(start));return li;
@@ -123,6 +136,7 @@ function mount(root,opts={}){
   function nodeModText(m){
     const known=graph.version==='2.5.71+39648f11f9' ? global.POTC_FLAG_EFFECTS : null;
     if(m.kind==='Flag' && known && Object.prototype.hasOwnProperty.call(known,m.flag))return known[m.flag];
+    const duration=durationText(m);if(duration!==null)return duration;
     if(m.when||m.per||m.conditional)return modLine(m);
     const stat=m.key||m.stat, value=m.value??m.bps;
     if(!stat || !Number.isFinite(value))return modLine(m);

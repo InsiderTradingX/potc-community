@@ -55,6 +55,16 @@ test('saved comparisons distinguish flat amounts, basis points and scoped multip
   assert.equal(x.scope,'redemption_type:tts');assert.equal(x.value,'+5.75 pp');assert.match(x.name,/increased modifier/);
   const m=lib.modifierView({key:'durationBps',kind:'MorePct',value:2200});
   assert.equal(m.value,'+22 pp');assert.match(m.name,/combined more multiplier/);
-  assert.equal(lib.modifierView({key:'baseDurationFlat',kind:'AddFlat',value:100}).value,'+100 ms');
+  assert.equal(lib.modifierView({key:'baseDurationFlat',kind:'AddFlat',value:100}).value,'+0.1 s');
   assert.equal(lib.modifierView({key:'conditional',kind:'Flag',value:3}),null);
+});
+
+test('duration differences use game scope once, seconds for base time, and percentage points for percentages',()=>{
+  const tags=['redemption_type:media','on:refund'];
+  const base=lib.modifierView({key:'baseDurationFlat',kind:'AddFlat',value:-300,tags});
+  assert.deepEqual(base,{name:'Media Base Duration',value:'−0.3 s',scope:'on:refund',percentage:false});
+  const percent=lib.modifierView({key:'durationBps',kind:'AddFlat',value:300,tags});
+  assert.deepEqual(percent,{name:'Media Duration',value:'+3 pp',scope:'on:refund',percentage:true});
+  const factor=lib.modifierView({key:'durationBps',kind:'MorePct',value:2200,tags});
+  assert.equal(factor.scope,'on:refund');assert.equal(factor.value,'+22 pp');assert.match(factor.name,/combined more multiplier/);
 });

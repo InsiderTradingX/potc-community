@@ -1,9 +1,10 @@
 // Local, opt-in build storage. Only a tree plan crosses the share boundary.
 (function (root, factory) {
-  const api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  const commonJS=typeof module==='object' && module.exports;
+  const api=factory(commonJS ? require('./duration.js') : root.POTCDuration);
+  if (commonJS) module.exports = api;
   if (root && root.document) api.attach(root);
-})(typeof window === 'undefined' ? null : window, function () {
+})(typeof window === 'undefined' ? null : window, function (duration) {
   'use strict';
   const FORMAT = 'potc-tree-plan-v1', KEY = 'potc.community.build-library.v1';
   const BASE = 'https://insidertradingx.github.io/potc-community/', MAX_URL = 7900;
@@ -89,14 +90,16 @@
   function modifierView(change) {
     const {key,kind,value,tags=[]}=change||{};
     if(typeof key!=='string'||!key||!Number.isFinite(value)||!['AddFlat','AddPct','MorePct'].includes(kind))return null;
-    const pct=kind!=='AddFlat'||/Bps$/.test(key);
+    const detail=duration.parts(change);
+    const pct=detail ? detail.unit==='%' : kind!=='AddFlat'||/Bps$/.test(key);
     const name=key.replace(/(?:Bps|Flat)$/,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').toLowerCase();
     const qualifier=kind==='AddPct'?' (increased modifier)':kind==='MorePct'?' (combined more multiplier)':'';
-    const pretty=name.charAt(0).toUpperCase()+name.slice(1);
-    const count=pct?value/100:value;
+    const pretty=detail ? detail.name : name.charAt(0).toUpperCase()+name.slice(1);
+    const count=detail ? detail.value : pct?value/100:value;
     const number=Math.abs(count).toLocaleString('en-US',{maximumFractionDigits:6});
-    return {name:pretty+qualifier,scope:Array.isArray(tags)?tags.filter(v=>typeof v==='string').join(' · '):'',
-      value:(count>0?'+':count<0?'−':'')+number+(pct?' pp':key==='baseDurationFlat'?' ms':''),percentage:pct};
+    const scope=detail ? detail.tags : tags;
+    return {name:pretty+qualifier,scope:Array.isArray(scope)?scope.filter(v=>typeof v==='string').join(' · '):'',
+      value:(count>0?'+':count<0?'−':'')+number+(pct?' pp':detail?.unit==='seconds'?' s':''),percentage:pct};
   }
   function readSlots(storage) {
     const raw=storage.getItem(KEY);
