@@ -124,12 +124,15 @@
   // Same playable IDs, point costs, choices and connections. Old build URLs
   // carry the original pack version. Always revalidate them against the target.
   const CURRENT = '2.5.80+eb92dfe34b';
+  // The second build of 2.5.80 has identical pack contents except for version.
+  // Keep the exact source IDs in saved plans. Unknown builds require a separate audit.
+  const isCurrent = version => version === CURRENT || version === '2.5.80+7324ea71c7';
   const LEGACY = new Set(['2.5.71+39648f11f9','2.5.72+b18d94da39']);
   function compatibleVersion(from, to) {
-    return from === to || (to === CURRENT && LEGACY.has(from));
+    return from === to || (isCurrent(to) && (isCurrent(from) || LEGACY.has(from)));
   }
   function levelPoints(level,version) {
-    if (version !== CURRENT || !Number.isSafeInteger(level) || level < 1 || level > 100) return null;
+    if (!isCurrent(version) || !Number.isSafeInteger(level) || level < 1 || level > 100) return null;
     // Characters start at level 1. Gains at levels 2–5 award two points each.
     return (Math.min(level,5)-1)*2 + Math.max(0,level-5);
   }
@@ -302,5 +305,5 @@
     const model=new Plan(graph,opts);model.loadedVersion=input.version;model.allocated=set;model.choices=choices;model.budget=input.budget;model._challengeSafe=true;
     return model;
   }
-  return {FORMAT,MAX_BUDGET,CURRENT,compatibleVersion,levelPoints,normalize,createPlan:(g,opts)=>new Plan(g,opts),importPlan,snapshotBudget,challengePoints};
+  return {FORMAT,MAX_BUDGET,CURRENT,isCurrent,compatibleVersion,levelPoints,normalize,createPlan:(g,opts)=>new Plan(g,opts),importPlan,snapshotBudget,challengePoints};
 });

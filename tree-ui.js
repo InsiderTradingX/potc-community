@@ -83,7 +83,7 @@ function mount(root,opts={}){
   }
   root.innerHTML='<div class="pt-card"><div class="pt-heading"><div><div class="pt-kicker">Path of Twitch Chat · Build planner</div><h1>Passive skill tree</h1><p class="pt-sub">Hover over a passive to see its effects. Click or tap to inspect its route.</p></div><div class="pt-filetools"><button data-ui="save" type="button" aria-label="Save plan JSON">'+icon('save')+'Save plan</button><button data-ui="load" type="button" aria-label="Load plan JSON">'+icon('load')+'Load plan</button><input data-ui="file" type="file" accept=".json,application/json" hidden></div></div><div class="pt-tools"><div class="pt-cluster"><label>Start from <select data-ui="mode" aria-label="Start from"><option value="blank">Fresh tree</option></select></label><label title="Total points before bonuses from passives. Exclude League Challenge points when planning GDPR.">Budget <input type="number" data-ui="budget" min="0" step="1" inputmode="numeric" aria-label="Planning budget"></label><span class="pt-divider"></span><div class="pt-counters"><span class="pt-counter"><strong data-ui="spent">0</strong><small>spent</small></span><span class="pt-counter"><strong data-ui="left">0</strong><small>left</small></span></div></div><div class="pt-cluster"><button data-ui="undo" type="button" aria-label="Undo" title="Undo">'+icon('undo')+'Undo</button><button data-ui="redo" type="button" aria-label="Redo" title="Redo">'+icon('redo')+'Redo</button><button data-ui="reset" type="button">Reset plan</button></div></div><div class="pt-layout"><div class="pt-mapbox" data-ui="box"><svg data-ui="map" xmlns="'+NS+'" class="pt-map" role="group" tabindex="0" aria-label="Passive tree map. Use arrow keys to move between connected nodes, Enter to allocate, or Delete to refund."></svg><div class="pt-hovercard" data-ui="hovercard" role="tooltip" hidden></div><div class="pt-search"><label class="pt-search-field">'+icon('search')+'<input type="search" data-ui="search" aria-label="Search passive nodes" placeholder="Search names, stats, or tags…" autocomplete="off" spellcheck="false"></label><div class="pt-search-results" data-ui="results" hidden></div></div><div class="pt-camera"><button data-ui="zin" type="button" aria-label="Zoom in" title="Zoom in">'+icon('plus')+'</button><button data-ui="zout" type="button" aria-label="Zoom out" title="Zoom out">'+icon('minus')+'</button><button data-ui="fit" type="button" aria-label="Fit tree" title="Fit entire tree">'+icon('fit')+'</button><button data-ui="center" type="button" aria-label="Center on start" title="Center on start">'+icon('target')+'</button></div><div class="pt-compass" data-ui="scale" aria-hidden="true">100%</div></div><aside class="pt-panel" data-ui="panel" aria-label="Selected passive and build changes"></aside></div><div class="pt-footer"><div class="pt-legend" aria-label="Map legend"><span><i class="pt-dot"></i>Unallocated</span><span><i class="pt-dot pt-a"></i>Allocated</span><span><i class="pt-dot pt-b"></i>Preview route</span><span><i class="pt-dot pt-c"></i>Search match</span><details class="pt-map-key"><summary>Node colors</summary><div class="pt-kind-key"><span class="pt-kind-guard">Ban defence</span><span class="pt-kind-mana">Mana</span><span class="pt-kind-media">Media &amp; chat</span><span class="pt-kind-gains">Economy &amp; progression</span><span class="pt-kind-attr">Attributes</span></div></details></div><div class="pt-tech" data-ui="source"></div></div><div class="pt-footer"><span class="pt-footstatus">Drag to pan · Wheel or pinch to zoom · Arrow keys to explore</span><span class="pt-footstatus pt-message" data-ui="notice" role="status" aria-live="polite"></span></div></div>';
   const updateTools=document.getElementById('tree-update-tools');
-  if(graph.version===E.CURRENT && updateTools)root.append(updateTools.content.cloneNode(true));
+  if(E.isCurrent(graph.version) && updateTools)root.append(updateTools.content.cloneNode(true));
   const el=Object.fromEntries([...root.querySelectorAll('[data-ui]')].map(n=>[n.dataset.ui,n]));
   const notice=msg=>{el.notice.textContent=msg||'';};
   const level=v=>{v=Number(v);return Number.isFinite(v)?v:0;};
@@ -179,7 +179,7 @@ function mount(root,opts={}){
   function list(items,cls){const ul=dom('ul',cls);for(const item of items)if(item)ul.append(dom('li','',item));return ul;}
   // Use the same descriptions in the floating card and the pinned inspector.
   function nodeModText(m){
-    const known=graph.version===E.CURRENT ? global.POTC_FLAG_EFFECTS : null;
+    const known=E.isCurrent(graph.version) ? global.POTC_FLAG_EFFECTS : null;
     if(m.kind==='Flag' && known && Object.prototype.hasOwnProperty.call(known,m.flag))return known[m.flag];
     const duration=durationText(m);if(duration!==null)return duration;
     if(m.when||m.per||m.conditional)return modLine(m);
@@ -300,6 +300,11 @@ function mount(root,opts={}){
       if(p?.warnings?.length)bits.push(list(p.warnings,'pt-warnings'));
       const b=dom('button','pt-act pt-primary','Allocate route'+(p?.path?.length?' · '+p.cost+' point'+(p.cost===1?'':'s'):''));b.type='button';b.disabled=!p?.ok;b.dataset.action='allocate';bits.push(b);
     }else if(!isRoot){const b=dom('button','pt-act','Refund node');b.type='button';b.dataset.action='refund';bits.push(b);}
+    if(global.POTC_TREE_DATA?.nodes?.some(x=>x.id===n.id)){
+      const wiki=dom('a','pt-wiki','Read in Game Wiki ↗');
+      wiki.href='#wiki/passive-'+encodeURIComponent(n.id);
+      bits.push(wiki);
+    }
     const links=dom('details','pt-neighbors');if(isRoot)links.open=true;
     links.append(dom('summary','',isRoot?'First connections ('+n.neighbors.length+')':'Connected nodes ('+n.neighbors.length+')'));
     const group=dom('div','pt-neighbor-grid');
@@ -401,7 +406,7 @@ function mount(root,opts={}){
   });
   if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>measure(false));});observer.observe(el.box);}else on(global,'resize',()=>measure(false));
   refresh();measure(true);
-  return {getPlan:()=>model.exportPlan(),loadPlan,focus:focusMap,destroy(){dead=true;observer?.disconnect();if(resizeFrame)cancelAnimationFrame(resizeFrame);for(const f of disposers.splice(0))f();root.replaceChildren();}};
+  return {getPlan:()=>model.exportPlan(),loadPlan,focus:focusMap,inspect(id){measure(false);pick(id,true);focusMap();},destroy(){dead=true;observer?.disconnect();if(resizeFrame)cancelAnimationFrame(resizeFrame);for(const f of disposers.splice(0))f();root.replaceChildren();}};
 }
 global.POTCTree=Object.freeze({mount});
 })(typeof globalThis!=='undefined'?globalThis:window);

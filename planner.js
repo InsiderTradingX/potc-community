@@ -72,6 +72,7 @@ function init() {
   render();
   $('save').disabled=false;
   $('reset').disabled=false;
+  window.POTCWiki?.setSnapshot(D);
   window.communityPack=P;
   window.dispatchEvent(new Event('community-pack'));
   window.dispatchEvent(new CustomEvent('potc-character-change',{detail:{
@@ -407,4 +408,4 @@ $('compare-file').onchange=async e=>{
   }
 };
 $('save').onclick=()=>{let blob=new Blob([JSON.stringify(D)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='POTC-character-snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-function welcome(){++importSerial;D=cardIndex=sessionRecap=null;clearComparison();P=S=E=T=L=A=N=items=byId=baseStats=null;window.communityPack=null;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:null}));$('save').disabled=true;$('reset').disabled=true;$('overview').innerHTML='<section><h2>Start with your own character</h2><p>The passive tree is available without a character. To analyze your own equipment and passives, import a local companion JSON or a sanitized HAR with game responses.</p><p><a href="companion/README.txt">Companion setup</a> · <a href="README.md">Project documentation</a></p><p class="notice">The planner is an experimental, unofficial tool. Scores are estimates, and special interactions are not fully modeled. Your imported character is never included in community reports.</p></section>';$('nav').textContent='';$('content').textContent='';} $('reset').onclick=()=>{welcome();$('status').textContent='Character cleared'};welcome();
+function welcome(){++importSerial;D=cardIndex=sessionRecap=null;clearComparison();P=S=E=T=L=A=N=items=byId=baseStats=null;window.POTCWiki?.setSnapshot(null);window.communityPack=null;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:null}));$('save').disabled=true;$('reset').disabled=true;$('overview').innerHTML='<section><h2>Start with your own character</h2><p>The passive tree is available without a character. To analyze your own equipment and passives, import a local companion JSON or a sanitized HAR with game responses.</p><p><a href="companion/README.txt">Companion setup</a> · <a href="README.md">Project documentation</a></p><p class="notice">The planner is an experimental, unofficial tool. Scores are estimates, and special interactions are not fully modeled. Your imported character is never included in community reports.</p></section>';$('nav').textContent='';$('content').textContent='';} $('reset').onclick=()=>{welcome();$('status').textContent='Character cleared'};welcome();

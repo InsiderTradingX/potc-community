@@ -1,8 +1,20 @@
 # Path of Twitch Building
 
-[**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
+[**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [**Game Wiki**](https://insidertradingx.github.io/potc-community/#wiki) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
 
-An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.5.1 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.6.0 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+
+## Game Wiki · 0.6.0
+
+The [Game Wiki](https://insidertradingx.github.io/potc-community/#wiki) works without a character or account. Start with [Your first stream](https://insidertradingx.github.io/potc-community/#wiki/guide-first). Press **/** to search by name, effect or chat command. Open an entry to see its instructions, related terms and game links.
+
+- **[Chat commands](https://insidertradingx.github.io/potc-community/#wiki/commands)** covers the 11 Charge types, chat items, passive unlocks, skills and special cases. Use **Copy prefix** or fill in a name, song or token and choose **Copy command**. Paste it into Twitch chat yourself. The site never posts to Twitch. Check the in-game Skills screen (K) for personal availability. Effect names can rotate. The game lists current [CamFX](https://potc.quin69.tv/effects?tab=camfx), [VoiceFX](https://potc.quin69.tv/effects?tab=voicefx) and [SFX](https://potc.quin69.tv/effects?tab=sfx).
+- **[Items](https://insidertradingx.github.io/potc-community/#wiki/items)** covers all 61 public templates in 2.5.80, grouped into 59 guides because three Orb of Annulment templates share the same name and description. Check whether to type in chat, use the Stash, target an item or refill a Charge first.
+- **[Hideout](https://insidertradingx.github.io/potc-community/#wiki/building-hideout)** covers all 12 buildings and 17 upgrade purchases across all ranks. Try [ABOBA DJ](https://insidertradingx.github.io/potc-community/#wiki/building-dj_hut) for setlists and voting or [MTX Lab](https://insidertradingx.github.io/potc-community/#wiki/building-mtx_lab) for appearance unlocks.
+- **[Passive skills](https://insidertradingx.github.io/potc-community/#wiki/passives)** groups identical effects and lets you pick from all 1,182 tree locations. **Show on tree** previews the node without spending points. The inspector links back to the wiki. The [Lootbox Tree guide](https://insidertradingx.github.io/potc-community/#wiki/guide-lootbox) lists each stage and milestone. The wiki also covers the 88 Lootbox passives, 18 status effects, four League Challenges and 306 glossary terms.
+- **[Equipment](https://insidertradingx.github.io/potc-community/#wiki/equipment)** labels 224 historical 2.5.71 gear and jewel templates. Current public data omits the full gear catalogue. A character import supplies local definitions where available. Check the actual item for its rolls. The wiki can show counts, durations and unlocks **at import**. Reimport after playing to refresh them. Sharing a wiki link includes only its article ID.
+
+The [second public 2.5.80 pack](https://potc.quin69.tv/assets/player-pack-CCSaVCTd.json) has identical content to [the original pack](https://potc.quin69.tv/assets/player-pack-DRJrFh0s.json) apart from the version field. Plans from both builds can be loaded in either direction. Unknown builds require a separate compatibility check.
 
 ## Character updates · 0.5.1
 
@@ -53,9 +65,13 @@ To refresh the reference index, download the current public `player-pack-HASH.js
 ```sh
 python3 tools/generate-tree-index.py player-pack-HASH.json tree-data.js
 python3 tools/generate-lootbox-data.py player-pack-HASH.json lootbox-data.js
+python3 tools/build_wiki_items.py player-pack-HASH.json > wiki-items.js
+python3 tools/build_wiki_terms.py player-pack-HASH.json > wiki-terms.js
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
+
+Keep the same source pack for the tree, Lootbox and wiki generators. Review the hand-written command and Hideout entries against the in-game tooltips and upgrade catalogue when a release changes them. The historical gear generator accepts only the original 2.5.71 public pack. Run `python3 tests/browser-wiki.py` with Playwright and Chromium for local desktop and mobile search, copy, navigation and privacy checks.
 
 Install Python Playwright and its Chromium browser to run `python3 tests/browser-smoke.py` for desktop/mobile interactions. Run `python3 tests/audit-hover-cards.py player-pack-HASH.json` to compare the rendered cards and every selected option with a standalone official pack. Add `--deployed` to test the published planner. Both commands accept `POTC_CHROMIUM` for an existing browser binary.
 

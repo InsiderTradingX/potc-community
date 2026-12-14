@@ -5,16 +5,17 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101317">
-  <meta name="description" content="Plan a Path of Twitch Chat passive tree, explore routes and compare passive modifiers before spending points in the game.">
+  <meta name="description" content="Plan a Path of Twitch Chat passive tree, explore routes and compare passive modifiers before spending points in the game. Look up Twitch commands, item instructions and Hideout upgrades in the Game Wiki.">
   <title>Path of Twitch Building · Passive tree planner</title>
   <link rel="icon" type="image/svg+xml" href="compass.svg">
-  <link rel="stylesheet" href="character.css?v=0.5.1">
-  <link rel="stylesheet" href="shell.css?v=0.5.1">
-  <link rel="stylesheet" href="tree.css?v=0.5.1">
-  <link rel="stylesheet" href="build-library.css?v=0.5.1">
-  <link rel="stylesheet" href="bench.css?v=0.5.1">
-  <link rel="stylesheet" href="loadout.css?v=0.5.1">
-  <link rel="stylesheet" href="lootbox.css?v=0.5.1">
+  <link rel="stylesheet" href="character.css?v=0.6.0">
+  <link rel="stylesheet" href="shell.css?v=0.6.0">
+  <link rel="stylesheet" href="tree.css?v=0.6.0">
+  <link rel="stylesheet" href="build-library.css?v=0.6.0">
+  <link rel="stylesheet" href="bench.css?v=0.6.0">
+  <link rel="stylesheet" href="loadout.css?v=0.6.0">
+  <link rel="stylesheet" href="wiki.css?v=0.6.0">
+  <link rel="stylesheet" href="lootbox.css?v=0.6.0">
 </head>
 <body>
   <a class="skiplink" href="#main-content">Skip to planner</a>
@@ -22,11 +23,12 @@
     <div class="site-header-inner">
       <a class="site-brand" href="#tree" aria-label="Path of Twitch Building home">
         <img src="compass.svg" width="39" height="39" alt="">
-        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.5.1</span></span>
+        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.6.0</span></span>
       </a>
       <nav class="site-tabs" aria-label="Workspace">
         <a href="#tree" data-view="tree" aria-current="page">Passive tree</a>
         <a href="#character" data-view="character">Character</a>
+        <a href="#wiki" data-view="wiki">Game Wiki</a>
         <a href="#community" data-view="community">Community</a>
       </nav>
       <div class="site-actions">
@@ -52,6 +54,28 @@
       <div id="snapshot-diff" role="region" aria-label="Snapshot comparison" tabindex="-1" hidden></div>
       <div id="overview"></div><div class="nav" id="nav"></div><div id="content"></div>
       <div id="lootbox-reference" tabindex="-1" role="region" aria-label="Lootbox tree"></div>
+    </div>
+    <div id="wiki-view" class="wk" hidden>
+      <div class="wk-mast">
+        <div class="wk-heading">
+          <div class="view-kicker">PATH OF TWITCH CHAT <span aria-hidden="true"> / </span> <span id="wk-version">2.5.80</span></div>
+          <h1>Game Wiki</h1>
+          <div class="wk-search" role="search">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="wk-query" placeholder="Search commands, items, passives and more…" aria-label="Search the Game Wiki" spellcheck="false" autocomplete="off" maxlength="100">
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+        </div>
+      </div>
+      <div class="wk-layout">
+        <aside class="wk-nav" aria-label="Wiki categories">
+          <div class="wk-overline">Browse the wiki</div>
+          <nav id="wk-nav" aria-label="Game Wiki"></nav>
+          <select id="wk-select" aria-label="Browse wiki categories"></select>
+        </aside>
+        <div class="wk-main" id="wk-main" tabindex="-1"></div>
+      </div>
+      <div class="wk-sr" role="status" id="wk-status" aria-live="polite"></div>
     </div>
     <div class="secondary-view" id="community-view" hidden>
       <div class="view-lead"><div class="view-kicker">COMMUNITY RESEARCH</div><h1>Observations</h1><p>Record a single result for community review. Character exports stay private.</p></div>
@@ -109,22 +133,31 @@
     </dialog>
   </template>
   <noscript>This planner needs JavaScript to draw the tree and calculate paths. No login is required.</noscript>
-  <script src="duration.js?v=0.5.1"></script>
-  <script src="jewel-data.js?v=0.5.1"></script>
-  <script src="jewel.js?v=0.5.1"></script>
-  <script src="bench.js?v=0.5.1"></script>
-  <script src="loadout.js?v=0.5.1"></script>
-  <script src="session-recap.js?v=0.5.1"></script>
-  <script src="planner.js?v=0.5.1"></script>
-  <script src="tree-data.js?v=0.5.1"></script>
-  <script src="community.js?v=0.5.1"></script>
-  <script src="tree-engine.js?v=0.5.1"></script>
-  <script src="flag-effects.js?v=0.5.1"></script>
-  <script src="tree-ui.js?v=0.5.1"></script>
-  <script src="lootbox-data.js?v=0.5.1"></script>
-  <script src="lootbox.js?v=0.5.1"></script>
-  <script src="workbench.js?v=0.5.1"></script>
-  <script src="build-library.js?v=0.5.1"></script>
+  <script src="tree-engine.js?v=0.6.0"></script>
+  <script src="duration.js?v=0.6.0"></script>
+  <script src="jewel-data.js?v=0.6.0"></script>
+  <script src="jewel.js?v=0.6.0"></script>
+  <script src="bench.js?v=0.6.0"></script>
+  <script src="loadout.js?v=0.6.0"></script>
+  <script src="session-recap.js?v=0.6.0"></script>
+  <script src="planner.js?v=0.6.0"></script>
+  <script src="tree-data.js?v=0.6.0"></script>
+  <script src="community.js?v=0.6.0"></script>
+  <script src="flag-effects.js?v=0.6.0"></script>
+  <script src="tree-ui.js?v=0.6.0"></script>
+  <script src="lootbox-data.js?v=0.6.0"></script>
+  <script src="lootbox.js?v=0.6.0"></script>
+  <script src="workbench.js?v=0.6.0"></script>
+  <script src="build-library.js?v=0.6.0"></script>
   <script src="tips.js?v=1"></script>
+  <script src="wiki-terms.js?v=0.6.0"></script>
+  <script src="wiki-commands.js?v=0.6.0"></script>
+  <script src="wiki-items.js?v=0.6.0"></script>
+  <script src="wiki-buildings.js?v=0.6.0"></script>
+  <script src="wiki-gear-data.js?v=0.6.0"></script>
+  <script src="wiki-gear.js?v=0.6.0"></script>
+  <script src="wiki-guides.js?v=0.6.0"></script>
+  <script src="wiki-index.js?v=0.6.0"></script>
+  <script src="wiki.js?v=0.6.0"></script>
 </body>
 </html>

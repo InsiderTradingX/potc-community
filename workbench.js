@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const byId = id => document.getElementById(id);
-  const views = ['tree','character','community'];
+  const views = ['tree','character','wiki','community'];
   const mountPoint = byId('visual-tree');
   let control = null;
   let usingCharacter = false;
@@ -13,13 +13,13 @@
   function drawView() {
     const hash = location.hash.slice(1);
     // Plan fragments select the tree, even when loaded from another workspace.
-    activeView = views.includes(hash) ? hash : 'tree';
+    activeView = hash.startsWith('wiki/') ? 'wiki' : views.includes(hash) ? hash : 'tree';
     for (const name of views) byId(name+'-view').hidden = name !== activeView;
     document.querySelectorAll('.site-tabs [data-view]').forEach(a => {
       if (a.dataset.view === activeView) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     });
-    const titles = {tree:'Passive tree planner',character:'Character analysis',community:'Community observations'};
+    const titles = {tree:'Passive tree planner',character:'Character analysis',wiki:'Game Wiki',community:'Community observations'};
     document.title = titles[activeView]+' · Path of Twitch Building';
   }
   function showTree() {
@@ -73,6 +73,13 @@
   }
   window.POTCWorkbench = {
     showTree,
+    inspectNode(id) {
+      if (!nodeNames.has(id) || !control?.inspect) return false;
+      showTree();
+      control.inspect(id);
+      mountPoint.scrollIntoView({block:'start'});
+      return true;
+    },
     getNodeName(id) { return nodeNames.get(id); },
     comparePlans(before, after) {
       if (!compareSource) throw new Error('The passive tree is unavailable.');

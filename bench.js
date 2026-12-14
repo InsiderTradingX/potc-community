@@ -1,6 +1,7 @@
 /* Local crafting views. Never modify the character or infer drop rates. */
 (() => {
   'use strict';
+  const engine = typeof module==='object' && module.exports ? require('./tree-engine.js') : globalThis.POTCTreeEngine;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const array = v => Array.isArray(v) ? v : [];
@@ -57,7 +58,7 @@
       // 2.5.80 groups eligible pieces by their complete, sorted equipment slot
       // set. It excludes combat-only gear and never pairs an equipped piece.
       const advice = [];
-      if (pack.version === '2.5.80+eb92dfe34b' && slots && !slots.out) {
+      if (engine.isCurrent(pack.version) && slots && !slots.out) {
         const classes = new Map();
         const available = [...onBench,...inventory(e)];
         const seen = new Set();
@@ -87,7 +88,7 @@
         (enabled ? 'Unlocked · ' : '')+state+'</span></h2>'+
         (cards.length ? '<ul>'+cards.join('')+'</ul>' : '')+
         (advice.length ? '<ul>'+advice.join('')+'</ul>' : '')+
-        '<p class="muted">'+(pack.version==='2.5.80+eb92dfe34b' ?
+        '<p class="muted">'+(engine.isCurrent(pack.version) ?
           'Combine two unequipped, identified non-combat items of the same class. Unique and Corrupted items are excluded.' :
           esc(text || 'Check the bench in your Hideout for the rules in this version.'))+'</p></section>');
     }

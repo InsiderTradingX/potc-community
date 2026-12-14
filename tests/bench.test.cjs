@@ -67,3 +67,11 @@ test('bench slot contents are kept distinct from inventory and escaped as text',
   assert.match(render(s),/Output ready/);
   assert.doesNotMatch(render(s),/Matching pieces/);
 });
+
+test('the second 2.5.80 pack keeps the same bench rules',()=>{
+  const s=sample(),first=render(s);
+  s.pack.version='2.5.80+7324ea71c7';
+  assert.equal(render(s),first);
+  s.pack.version='2.5.80+unknown';
+  assert.doesNotMatch(render(s),/Matching pieces/);
+});

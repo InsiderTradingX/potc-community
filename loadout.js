@@ -127,7 +127,7 @@
       timeline.append(date);
     });
     panel.append(head,timeline);
-    if(d.versions[0]!==d.versions[1])panel.append(el('p','These files use different game versions. Balance changes can affect the totals.','warn'));
+    if(d.versions[0]!==d.versions[1]&&!d.versions.every(v=>root.POTCTreeEngine?.isCurrent(v)))panel.append(el('p','These files use different game versions. Balance changes can affect the totals.','warn'));
     panel.append(el('p','Changes reflect the entire character. Your active build stays as loaded.','muted'));
     if(!current.lootbox?.state||!other.lootbox?.state)panel.append(el('p','Lootbox progress requires Lootbox data in both files.','muted'));
     function table(title,rows,slot=false,collapsed=false){

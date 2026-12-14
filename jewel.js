@@ -1,9 +1,9 @@
 // The game displays socketed item instances locally. Keep private rolls and item
 // names in the imported character view; they never become part of a tree plan.
 (function(root,factory){
-  if(typeof module==='object' && module.exports)module.exports=factory(require('./jewel-data.js'));
-  else root.POTCJewel=factory(root.POTCJewelData);
-})(globalThis,function(data){
+  if(typeof module==='object' && module.exports)module.exports=factory(require('./jewel-data.js'),require('./tree-engine.js'));
+  else root.POTCJewel=factory(root.POTCJewelData,root.POTCTreeEngine);
+})(globalThis,function(data,engine){
   'use strict';
   const own=(o,k)=>o!=null && Object.prototype.hasOwnProperty.call(o,k);
   const safeId=k=>typeof k==='string'&&/^[A-Za-z0-9_.:+-]{1,160}$/.test(k);
@@ -51,7 +51,7 @@
     const sets=[['corruptionImplicits',null],['prefixes','prefix'],['suffixes','suffix']];
     if(!tpl||sets.some(([k])=>groups[k]!=null&&(!Array.isArray(groups[k])||groups[k].length>64)))return unknown();
     const table=own(data?.versions,pack?.version)?data.tables[data.versions[pack.version]]:null;
-    const formats=def(data?.cardFormats,pack?.version);
+    const formats=def(data?.cardFormats,engine?.isCurrent(pack?.version)?engine.CURRENT:pack?.version);
     if(formats){
       if(!Array.isArray(tpl.tags)||!tpl.tags.includes('jewel')||tpl.tags.some(t=>typeof t!=='string'||t.startsWith('mod-magnitude:')))return unknown();
       const rows=[];

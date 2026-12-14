@@ -129,3 +129,18 @@ test('only audited legacy builds migrate, with every node and choice revalidated
   const without=globalThis.POTC_TREE_DATA.nodes.filter(n=>!n.placeholder).map(n=>({...n,edges:n.edges.filter(id=>!g.nodes.get(id).placeholder)}));
   assert.deepEqual(T.importPlan(T.normalize({...globalThis.POTC_TREE_DATA,nodes:without}),current).exportPlan(),current);
 });
+
+test('equivalent 2.5.80 builds support two-way plan imports and keep source versions',()=>{
+  require('../tree-data.js');
+  const from=T.normalize(globalThis.POTC_TREE_DATA);
+  const version='2.5.80+7324ea71c7', to=T.normalize({...globalThis.POTC_TREE_DATA,version});
+  assert.equal(T.levelPoints(27,version),30);
+  const before=T.createPlan(from,{budget:5});
+  assert(before.allocate('nt_charge_pick_1').ok);
+  assert(before.setChoice('nt_charge_pick_1','tts').ok);
+  const source=before.exportPlan(),copy=T.importPlan(to,source).exportPlan();
+  assert.equal(source.version,T.CURRENT);
+  assert.equal(copy.version,version);
+  assert.deepEqual(T.importPlan(from,copy).exportPlan(),source);
+  assert.throws(()=>T.importPlan(to,{...source,version:'2.5.80+unverified'}),/matching version/);
+});
