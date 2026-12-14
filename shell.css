@@ -28,3 +28,8 @@
 .tip-addresses button { flex: none; padding: 5px 10px; min-height: 36px; }
 .tip-card .tip-feedback:not(:empty) { margin-top: 6px; color: #a9e6d3; font-size: 13px; }
 @media (pointer: coarse) { .tip-addresses button, .tip-panel > summary { min-height: 44px; } }
+
+/* Long modifier and equipment labels in local item cards must fit the form. */
+#community .grid > label{min-width:0}
+#community select,#community input:not([type=checkbox]){display:block;width:100%;min-width:0;max-width:100%}
+#community pre{overflow-wrap:anywhere}

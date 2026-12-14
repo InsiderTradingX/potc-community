@@ -121,10 +121,23 @@
     const {spent,granted}=totals(g,set);
     return Math.max(0,spent-granted+available);
   }
+  // Same playable IDs, point costs, choices and connections. Old build URLs
+  // carry the original pack version. Always revalidate them against the target.
+  const CURRENT = '2.5.80+eb92dfe34b';
+  const LEGACY = new Set(['2.5.71+39648f11f9','2.5.72+b18d94da39']);
+  function compatibleVersion(from, to) {
+    return from === to || (to === CURRENT && LEGACY.has(from));
+  }
+  function levelPoints(level,version) {
+    if (version !== CURRENT || !Number.isSafeInteger(level) || level < 1 || level > 100) return null;
+    // Characters start at level 1. Gains at levels 2–5 award two points each.
+    return (Math.min(level,5)-1)*2 + Math.max(0,level-5);
+  }
   function validateAllocation(g,ids,rootRequired=false) {
     assert(Array.isArray(ids) && ids.length<=g.nodes.size, 'Invalid allocation list.');
     const set=new Set(ids);
     assert(set.size===ids.length && ids.every(id=>validId(id)&&g.nodes.has(id)),'Plan contains duplicate or unknown nodes.');
+    assert(ids.every(id=>!g.nodes.get(id).placeholder),'A Coming Soon passive cannot be allocated.');
     if(rootRequired)assert(set.has(g.root),'Plan is missing the start node.');
     set.add(g.root);assert(connected(g,set),'Allocated nodes must be connected to the start.');return set;
   }
@@ -177,7 +190,7 @@
     for(const id of allocated){distances.set(id,0);hops.set(id,0);q.push([0,0,id]);}
     while(q.data.length){const [d,h,id]=q.pop();if(d!==distances.get(id)||h!==hops.get(id))continue;
       for(const n of graph.nodes.get(id).neighbors){
-        if(allocated.has(n)||(within&&!within.has(n))||n===avoid)continue;
+        if(allocated.has(n)||graph.nodes.get(n).placeholder||(within&&!within.has(n))||n===avoid)continue;
         const nd=d+graph.nodes.get(n).cost, nh=h+1;
         if(nd<(distances.get(n)??Infinity)||(nd===distances.get(n)&&nh<(hops.get(n)??Infinity))){
           distances.set(n,nd);hops.set(n,nh);parent.set(n,id);q.push([nd,nh,n]);
@@ -233,6 +246,7 @@
     route(id){
       const empty={path:[],cost:0,warnings:[],changes:[]};
       if(!this.graph.nodes.has(id))return fail('Unknown passive node.',empty);
+      if(this.graph.nodes.get(id).placeholder)return fail('This passive is still being written and cannot be allocated.',empty);
       if(this.allocated.has(id))return ok(empty);
       let {distances,parent}=this._routes(id);
       if(!distances.has(id)&&!this._challengeSafe)({distances,parent}=this._routes('ks_gdpr'));
@@ -280,13 +294,13 @@
     assert(dict(input) && input.format===FORMAT,'Unsupported plan format.');
     const keys=['format','version','root','budget','nodes','choices'];
     assert(Object.keys(input).length===keys.length && keys.every(k=>own(input,k)),'Plan must contain only the documented tree fields.');
-    assert(input.version===graph.version && input.root===graph.root,'This plan needs the matching version of the passive tree.');
+    assert(compatibleVersion(input.version,graph.version) && input.root===graph.root,'This plan needs the matching version of the passive tree.');
     assert(natural(input.budget,MAX_BUDGET),'Invalid plan point budget.');
     const set=validateAllocation(graph,input.nodes,true), choices=validateChoices(graph,set,input.choices), {spent,granted}=totals(graph,set);
     assert(input.budget+granted>=spent && fundable(graph,set,input.budget),'Plan exceeds its point budget or cannot reach its point grant in that budget.');
     // Baseline may be more expensive than a separately authored plan. Reset restores its own valid budget.
-    const model=new Plan(graph,opts);model.allocated=set;model.choices=choices;model.budget=input.budget;model._challengeSafe=true;
+    const model=new Plan(graph,opts);model.loadedVersion=input.version;model.allocated=set;model.choices=choices;model.budget=input.budget;model._challengeSafe=true;
     return model;
   }
-  return {FORMAT,MAX_BUDGET,normalize,createPlan:(g,opts)=>new Plan(g,opts),importPlan,snapshotBudget,challengePoints};
+  return {FORMAT,MAX_BUDGET,CURRENT,compatibleVersion,levelPoints,normalize,createPlan:(g,opts)=>new Plan(g,opts),importPlan,snapshotBudget,challengePoints};
 });

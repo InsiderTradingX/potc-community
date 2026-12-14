@@ -57,6 +57,26 @@ def smoke(browser, viewport, mobile=False):
     budget = page.get_by_label("Planning budget")
     budget.fill("30")
     budget.press("Tab")
+    # Check the current leveling curve, changed passive jump and Lootbox lookup.
+    page.locator('.pt-by-level').click()
+    page.get_by_label('Target level').fill('5')
+    assert page.locator('[data-ui=levelPoints]').inner_text() == '8 points'
+    page.get_by_label('Target level').fill('27')
+    page.locator('[data-ui=applyLevel]').click()
+    assert budget.input_value() == "30"
+    page.locator('.pt-patch-button').click()
+    page.locator('[data-passive=nt_streamstalker]').click()
+    assert 'maximum of 7%' in page.locator('.pt-effects').inner_text()
+    page.locator('.pt-patch-button').click()
+    page.locator('[data-ui=browseLoot]').click()
+    page.locator('.lb-ref').wait_for()
+    assert page.locator('.lb-ref').bounding_box()['y'] < viewport['height']/2, "Jump to lootbox tree failed"
+    page.locator('.lb-controls input').fill('Relic Hunter')
+    assert page.locator('.lb-node:visible').count() == 1
+    assert page.locator('.lb-node:visible').get_attribute('open') is not None
+    assert '+1% chance' in page.locator('.lb-node:visible').inner_text()
+    page.locator('[data-view=tree]').click()
+    button('^Center on start').click()
     # Exercise keyboard-only planning on the real initial tree.
     svg.focus()
     selected = False

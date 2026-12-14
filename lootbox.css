@@ -1,0 +1,36 @@
+.lb-ref { margin-top: 14px; overflow-wrap: anywhere; }
+.lb-title,.lb-controls,.lb-node summary,.lb-goals li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+.lb-title { justify-content:space-between; }
+.lb-title h2,.lb-node,.lb-goals { margin:0; }
+.lb-progress { font-weight:600; margin-bottom:0; }
+.lb-stages,.lb-goals ul { display:grid; padding:0; list-style:none; }
+.lb-stages { grid-template-columns:repeat(5,1fr); gap:5px; font-size:13px; }
+.lb-stages li { border-top:3px solid #444847; padding:6px 4px; color:#afb7bc; }
+.lb-stages strong,.lb-node > small { display:block; }
+.lb-stages .lb-reached { border-color:var(--green); color:#b9e5cf; }
+.lb-stages [aria-current] { border-color:var(--gold); color:var(--site-gold); background:#282621; }
+.lb-goals ul { grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr)); gap:0 24px; }
+.lb-goals li { font-size:13px; justify-content:space-between; padding:6px 0; border-top:1px solid var(--site-line); }
+.lb-goals li span { flex:1; }
+.lb-ref .lb-earned { color:#98deba; }
+.lb-controls { margin:16px 0 10px; }
+.lb-controls input[type=search] { min-width:min(100%,250px); }
+.lb-results { max-height:350px; overflow:auto; overscroll-behavior:contain; }
+.lb-node { border-top:1px solid var(--site-line); padding:0 6px; }
+.lb-node summary { padding:11px 4px; }
+.lb-node summary::before { content:'›'; font:20px/1 Georgia,serif; }
+.lb-node[open] summary::before { transform:rotate(90deg); }
+.lb-node strong { flex:1; }
+.lb-node[open] { padding-bottom:12px; background:#151819; }
+.lb-node ul,.lb-effect { padding-left:22px; white-space:pre-line; }
+.lb-effect { color:#d7ccff; }
+.lb-node > small { margin-left:22px; }
+.lb-node summary:focus-visible { outline-offset:-2px; }
+@media(max-width:560px) {
+  .lb-ref { padding:12px; }
+  .lb-stages { font-size:11px; gap:3px; }
+  .lb-stages li { padding:5px 1px; text-align:center; }
+  .lb-stages .lb-unit { display:block; }
+  .lb-node strong { flex-basis:80%; }
+  .lb-node summary small:first-of-type { margin-left:20px; }
+}

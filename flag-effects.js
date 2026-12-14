@@ -1,4 +1,4 @@
-// Independently worded descriptions for the public 2.5.71+39648f11f9 tree.
+// Independently worded descriptions for the public 2.5.80+eb92dfe34b tree.
 // Other modifiers on the same passive are displayed separately by the planner.
 globalThis.POTC_FLAG_EFFECTS = Object.freeze({
   AIRHORN: "Your media plays 7% louder on the main overlay.",
@@ -7,7 +7,7 @@ globalThis.POTC_FLAG_EFFECTS = Object.freeze({
   BLOOD_MAGIC: "Your mana pool is removed. Skills and other mana costs spend life instead.",
   BLOOD_PACT: "Two consenting players can use $pact. When your partner receives a timeout, you receive one lasting 40% of its original duration.",
   COMBO_BREAKER: "Each consecutive skip of your main-overlay media adds 10 percentage points of skip avoidance, up to 50.",
-  CONTENT_CREATOR: "Once per AFK session, $afk can queue one entry from your media library. Leaving AFK mode removes that entry from the queue.",
+  CONTENT_CREATOR: "Once per AFK session, use $afk followed by a Media Token to queue an entry from your media library. Leaving AFK mode removes that entry from the queue.",
   CONTENT_WINDOW: "The session XP bonus falls from 200% more to 25% less over 65 minutes. The effect persists for 48 hours after refunding the passive.",
   DEAD_MAN_WALKING: "Timeouts last 40% longer for you, but their XP penalty no longer applies.",
   DIVINE_FORTITUDE: "Against moderator timeouts, your ban shield absorbs 10% more timeout duration.",
@@ -29,14 +29,14 @@ globalThis.POTC_FLAG_EFFECTS = Object.freeze({
   NO_BAN_ARMOR: "Your ban armour is zero.",
   NO_BAN_EVASION: "Cannot Evade Timeouts",
   NO_BAN_SHIELD: "Your maximum ban shield is zero.",
-  ONE_GUY: "Animated arrows mark your chat messages in the streamer's view.",
+  ONE_GUY: "Only the streamer sees animated arrows around your messages in the Chat Extension.",
   PEPE_PENSION: "Your first stream visit each day grants one Add Emote charge.",
   POLE_POSITION: "Your pawn starts one row farther forward in pawn races.",
   REFORMED: "You can see your own toxicity, and it decays 10% faster.",
   RESOLUTE_TECHNIQUE: "Your main-overlay media is unskippable. Only modifiers that double its base duration can change how long it plays.",
   SHEEP_FARMER: "You earn double XP during Sheep Farmer streams.",
   SPILLOVER_RESUB_RESET: "A resub clears your current Spillover cooldown.",
-  STREAMSTALKER: "Each watch-streak day adds 3% increased XP gain, capped at 18%.",
+  STREAMSTALKER: "Each watch-streak day adds 1% increased XP gain, capped at 7%.",
   THE_CHOKER: "The amulet slot can hold a ring.",
   UNSTOPPABLE: "Your main-overlay media cannot be skipped during its first five seconds. Your skip avoidance is reduced by 20 percentage points.",
   ZHIYUS_GAZE: "When the streamer, a moderator, or a bot gives you a timeout over one hour, there is a 10% chance of review by Zhiyu. She can shorten, remove or extend it. Her timeouts bypass evasion and penetrate 40% ban resistance. Permanent bans are unaffected."

@@ -82,12 +82,57 @@ function mount(root,opts={}){
     box.append(block);root.append(box);return {error:err.message||'Tree data is unavailable.',destroy:()=>{for(const f of disposers)f();root.replaceChildren();},getPlan:()=>null,loadPlan:()=>({ok:false,reason:'Tree data is unavailable.'}),focus:()=>{}};
   }
   root.innerHTML='<div class="pt-card"><div class="pt-heading"><div><div class="pt-kicker">Path of Twitch Chat · Build planner</div><h1>Passive skill tree</h1><p class="pt-sub">Hover over a passive to see its effects. Click or tap to inspect its route.</p></div><div class="pt-filetools"><button data-ui="save" type="button" aria-label="Save plan JSON">'+icon('save')+'Save plan</button><button data-ui="load" type="button" aria-label="Load plan JSON">'+icon('load')+'Load plan</button><input data-ui="file" type="file" accept=".json,application/json" hidden></div></div><div class="pt-tools"><div class="pt-cluster"><label>Start from <select data-ui="mode" aria-label="Start from"><option value="blank">Fresh tree</option></select></label><label title="Total points before bonuses from passives. Exclude League Challenge points when planning GDPR.">Budget <input type="number" data-ui="budget" min="0" step="1" inputmode="numeric" aria-label="Planning budget"></label><span class="pt-divider"></span><div class="pt-counters"><span class="pt-counter"><strong data-ui="spent">0</strong><small>spent</small></span><span class="pt-counter"><strong data-ui="left">0</strong><small>left</small></span></div></div><div class="pt-cluster"><button data-ui="undo" type="button" aria-label="Undo" title="Undo">'+icon('undo')+'Undo</button><button data-ui="redo" type="button" aria-label="Redo" title="Redo">'+icon('redo')+'Redo</button><button data-ui="reset" type="button">Reset plan</button></div></div><div class="pt-layout"><div class="pt-mapbox" data-ui="box"><svg data-ui="map" xmlns="'+NS+'" class="pt-map" role="group" tabindex="0" aria-label="Passive tree map. Use arrow keys to move between connected nodes, Enter to allocate, or Delete to refund."></svg><div class="pt-hovercard" data-ui="hovercard" role="tooltip" hidden></div><div class="pt-search"><label class="pt-search-field">'+icon('search')+'<input type="search" data-ui="search" aria-label="Search passive nodes" placeholder="Search names, stats, or tags…" autocomplete="off" spellcheck="false"></label><div class="pt-search-results" data-ui="results" hidden></div></div><div class="pt-camera"><button data-ui="zin" type="button" aria-label="Zoom in" title="Zoom in">'+icon('plus')+'</button><button data-ui="zout" type="button" aria-label="Zoom out" title="Zoom out">'+icon('minus')+'</button><button data-ui="fit" type="button" aria-label="Fit tree" title="Fit entire tree">'+icon('fit')+'</button><button data-ui="center" type="button" aria-label="Center on start" title="Center on start">'+icon('target')+'</button></div><div class="pt-compass" data-ui="scale" aria-hidden="true">100%</div></div><aside class="pt-panel" data-ui="panel" aria-label="Selected passive and build changes"></aside></div><div class="pt-footer"><div class="pt-legend" aria-label="Map legend"><span><i class="pt-dot"></i>Unallocated</span><span><i class="pt-dot pt-a"></i>Allocated</span><span><i class="pt-dot pt-b"></i>Preview route</span><span><i class="pt-dot pt-c"></i>Search match</span><details class="pt-map-key"><summary>Node colors</summary><div class="pt-kind-key"><span class="pt-kind-guard">Ban defence</span><span class="pt-kind-mana">Mana</span><span class="pt-kind-media">Media &amp; chat</span><span class="pt-kind-gains">Economy &amp; progression</span><span class="pt-kind-attr">Attributes</span></div></details></div><div class="pt-tech" data-ui="source"></div></div><div class="pt-footer"><span class="pt-footstatus">Drag to pan · Wheel or pinch to zoom · Arrow keys to explore</span><span class="pt-footstatus pt-message" data-ui="notice" role="status" aria-live="polite"></span></div></div>';
+  const updateTools=document.getElementById('tree-update-tools');
+  if(graph.version===E.CURRENT && updateTools)root.append(updateTools.content.cloneNode(true));
   const el=Object.fromEntries([...root.querySelectorAll('[data-ui]')].map(n=>[n.dataset.ui,n]));
   const notice=msg=>{el.notice.textContent=msg||'';};
   const level=v=>{v=Number(v);return Number.isFinite(v)?v:0;};
   if(hasCharacter){el.mode.add(new Option('Imported character','imported'));}el.mode.value=bmode;
   el.source.textContent=[opts.sourceLabel||'Game tree',String(graph.version||''),number(graph.nodes.size)+' passives'].filter(Boolean).join(' · ');
 
+  const kicker=root.querySelector('.pt-heading .pt-kicker');
+  if(el.changes){
+    const button=(title,cls,dialog)=>{
+      const b=dom('button',cls,title);b.type='button';b.setAttribute('aria-haspopup','dialog');
+      on(b,'click',()=>dialog.showModal());return b;
+    };
+    const patch=button('2.5.80 · What’s new','pt-patch-button',el.changes);
+    kicker.append(patch);
+    const byLevel=button('By level','pt-by-level',el.levels);
+    el.budget.closest('label').after(byLevel);
+    for(const close of root.querySelectorAll('[data-close]'))on(close,'click',()=>close.closest('dialog').close());
+    for(const jump of el.changes.querySelectorAll('[data-passive]')){
+      jump.disabled=!graph.nodes.has(jump.dataset.passive);
+      on(jump,'click',()=>{
+        el.changes.close();el.search.value='';searchOpen=false;matchList();
+        pick(jump.dataset.passive,true);focusMap();
+      });
+    }
+    on(el.browseLoot,'click',()=>{
+      el.changes.close();opts.onBrowseLoot?.();
+    });
+    const calculate=()=>{
+      const points=E.levelPoints(el.targetLevel.valueAsNumber,graph.version);
+      el.levelPoints.textContent=points===null?'Enter level 1–100':number(points)+' points';
+      el.budgetError.textContent='';el.applyLevel.disabled=points===null;
+      return points;
+    };
+    on(byLevel,'click',()=>{
+      let target=1;
+      while(target<100 && E.levelPoints(target,graph.version)<model.budget)target++;
+      el.targetLevel.value=String(target);calculate();el.targetLevel.focus();el.targetLevel.select();
+    });
+    on(el.targetLevel,'input',calculate);
+    on(el.targetLevel,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.applyLevel.click();}});
+    on(el.applyLevel,'click',()=>{
+      const n=calculate();if(n===null)return;
+      const r=model.setBudget(n);
+      if(!r.ok){el.budgetError.textContent=r.reason;return;}
+      el.levels.close();refresh();notice('Level '+el.targetLevel.value+' · '+n+' points from leveling.');
+    });
+  }else{
+    kicker.append(document.createTextNode(' · '+graph.version.split('+')[0]));
+  }
   // World coordinates remain in game units. Only the camera transform changes when panning and zooming.
   const pos=new Map(),nodeEls=new Map(),edgeEls=[],nodeIndex=new Map();let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   for(const node of graph.nodes.values()){const x=level(node.x),y=level(node.y);pos.set(node.id,{x,y});minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
@@ -111,7 +156,7 @@ function mount(root,opts={}){
     else g.append(svg('circle',{class:'pt-shape',r}));
     if(!center&&cat!=='other'){const gl=svg('path',{class:'pt-glyph',d:CATEGORY[cat][1],transform:'scale('+r*.58+')'});g.append(gl);}
     if(center||major||special)g.append(svg('circle',{class:'pt-mark',r:r*(center?.48:.40)}));
-    nodes.append(g);nodeEls.set(n.id,{el:g,cls,r});const mods=arr(n.modifiers).flatMap(m=>[m?.key,m?.stat,m?.kind,m?.flag,...arr(m?.tags),modLine(m)]);nodeIndex.set(n.id,[n.name,n.id,n.type,n.attribute,n.description,...arr(n.tags),...mods,...arr(n.options).map(o=>o.text??o.name)].filter(Boolean).join(' ').toLowerCase());
+    nodes.append(g);nodeEls.set(n.id,{el:g,cls,r});const mods=arr(n.modifiers).flatMap(m=>[m?.key,m?.stat,m?.kind,m?.flag,...arr(m?.tags),modLine(m)]);nodeIndex.set(n.id,[n.name,n.id,n.type,n.attribute,n.description,n.command,n.activationWhen,n.activationCost,...arr(n.tags),...mods,...arr(n.options).map(o=>o.text??o.name)].filter(Boolean).join(' ').toLowerCase());
   }
   const halo=svg('circle',{class:'pt-halo'}),label=svg('text',{'paint-order':'stroke',stroke:'#0e1314','stroke-linejoin':'round',fill:'#ffedc2','font-family':'system-ui, sans-serif','font-weight':650});top.append(halo,label);
   let W=900,H=620,scale=1,baseScale=1,cx=(minX+maxX)/2,cy=(minY+maxY)/2,touched=false;
@@ -134,7 +179,7 @@ function mount(root,opts={}){
   function list(items,cls){const ul=dom('ul',cls);for(const item of items)if(item)ul.append(dom('li','',item));return ul;}
   // Use the same descriptions in the floating card and the pinned inspector.
   function nodeModText(m){
-    const known=graph.version==='2.5.71+39648f11f9' ? global.POTC_FLAG_EFFECTS : null;
+    const known=graph.version===E.CURRENT ? global.POTC_FLAG_EFFECTS : null;
     if(m.kind==='Flag' && known && Object.prototype.hasOwnProperty.call(known,m.flag))return known[m.flag];
     const duration=durationText(m);if(duration!==null)return duration;
     if(m.when||m.per||m.conditional)return modLine(m);
@@ -286,7 +331,7 @@ function mount(root,opts={}){
   on(el.mode,'change',()=>{const next=el.mode.value;if(next==='import'){el.mode.value=bmode;opts.onImport?.();return;}if(next===bmode)return;
     modeModels.set(bmode,model);bmode=next;model=modeModels.get(next)||initial();selected=graph.root;refresh();notice(next==='imported'?'Planning from the imported character.':'Planning from a fresh tree.');});
   on(el.budget,'change',()=>{const n=el.budget.value===''?NaN:Number(el.budget.value);const r=model.setBudget(n);notice(r.ok?'Planning budget updated.':r.reason);refresh();});
-  function loadPlan(input){try{const original=initial(),m=E.importPlan(graph,input,{...baselineArgs(),budget:original.budget});model=m;selected=graph.root;refresh();notice('Plan loaded.');return {ok:true};}
+  function loadPlan(input){try{const original=initial(),m=E.importPlan(graph,input,{...baselineArgs(),budget:original.budget});model=m;selected=graph.root;refresh();notice(m.loadedVersion===graph.version?'Plan loaded.':'Plan updated to game '+graph.version.split('+')[0]+'. Your saved file is unchanged.');return {ok:true};}
     catch(e){const reason=e.message||'Invalid plan file.';notice('Could not open plan. '+reason);return {ok:false,reason};}}
   on(el.save,'click',()=>{const file=new Blob([JSON.stringify(model.exportPlan(),null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='potc-passive-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);notice('Plan exported as JSON.');});
   on(el.load,'click',()=>el.file.click());

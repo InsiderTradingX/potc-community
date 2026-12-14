@@ -1,24 +1,27 @@
 # Passive hover-card audit
 
-On December 9, 2026, the planner's default tree was checked against the [public 2.5.72 player pack](https://potc.quin69.tv/assets/player-pack-MZiEvQHW.json) and the [2.5.71 pack used by existing planner links](https://potc.quin69.tv/assets/player-pack-AotQ1qZX.json). Both packs have identical passive trees. The reference version in plan files remains `2.5.71+39648f11f9`.
+The December 13, 2026 comparison used the [public 2.5.80 pack](https://potc.quin69.tv/assets/player-pack-DRJrFh0s.json) and [current public content](https://potc.quin69.tv/api/v1/content). Both reported version `2.5.80+eb92dfe34b`. The API and companion export omit two unfinished boss-reward leaves, `a11966` and `a59989`. The other 1,180 nodes match after excluding the two edges into those placeholders. Neither placeholder can be allocated in the planner.
 
 | Checked in Chromium | Coverage |
 | --- | ---: |
-| Small passives, including the starting node | 850 |
-| Notables, including choice and placeholder nodes | 290 |
+| Small passives, including the start | 850 |
+| Notables, including two placeholders | 290 |
 | Keystones | 26 |
 | Jewel sockets | 12 |
 | Gateways | 4 |
-| **Total passive cards** | **1,182** |
-| Selected options tested separately | 22 |
+| **Reference cards** | **1,182** |
+| Selected choices tested separately | 22 |
+| Cards checked on a current import | 1,180 |
 
-The test opens each card from its SVG node and compares the rendered name, type label, every effect line in order, flavour, Poor label, use instructions and default allocation status against the official pack. All 1,182 default cards and all 22 selected options matched. Empty sockets contribute no fixed modifier line. The two choice nodes list all options until a choice is made, and the two unfinished notables keep their “Coming soon” notice. The comparison includes Prime Time’s base time in seconds, the six-line description on Zhiyu’s Gaze, and the in-game values and conditions on all keystones.
+The test opens each SVG node and checks its name, type, ordered effect lines, flavour text, Poor label, usage instructions and default allocation status. All reference cards and selected choices matched. The in-game source is the [tree screen](https://potc.quin69.tv/assets/SkillTreeCanvasPage-DiLqSRAY.js), [card renderer](https://potc.quin69.tv/assets/TreePhoneHead-6tcmzmHO.js) and [item allocation logic](https://potc.quin69.tv/assets/by-item--cZkid5n.js). Allocation messages depend on your build. Route estimates are specific to the planner.
 
-The [game's tree screen](https://potc.quin69.tv/assets/SkillTreeCanvasPage-B8QuNJcL.js), [card renderer](https://potc.quin69.tv/assets/TreePhoneHead-HD2nPhJr.js) and [choice handling](https://potc.quin69.tv/assets/by-item-D3kmXMz0.js) supply the reference for text added around a node's authored description. The planner's controls and its route estimates are separate. Allocation and refund messages depend on the open build. Future game patches need a new comparison.
+## Changes from the previous reference
+
+Streamstalker’s daily bonus went from 3% to 1% and its cap from 18% to 7%. One Guy specifies who sees the arrows. Content Creator now uses a Media Token. Buh, Muh and Tuh list their chat commands. Playable node IDs, point costs, choices and connections did not change. The loader accepts verified plans from `2.5.71+39648f11f9` and `2.5.72+b18d94da39` after validating them on the current graph.
 
 ## Socketed jewels on imported characters
 
-The game replaces an occupied socket’s label and lines with the equipped jewel’s name and rolled modifiers. For versions 2.5.71 and 2.5.72, an independent check compared the planner’s results with the public game client on 26,736 synthetic cases across both versions. It covered all 12 jewel templates, 17 regular jewel affixes, 20 corruption affixes, and each attainable roll value. Item rolls and character names stay on the player’s device. Unsupported future rolls are identified as unverified. See the [jewel verification instructions](../tools/JEWEL-DATA.md) to repeat the comparison with the official client.
+The 2.5.80 public pack omits most gear and the complete affix catalog. The planner reads card definitions from the imported character locally. It uses a verified display format and the supplied modifier range, step and roll. Unsupported combinations show an unavailable notice. The [jewel checks](../tools/JEWEL-DATA.md) compared 13,470 synthetic examples to the 2.5.80 renderer, including 102 altered-range tests. These examples cover known display formats. Future items and unobserved formats need separate verification.
 
 ## Repeat the check
 

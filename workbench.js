@@ -41,7 +41,14 @@
       baselineChoices:baseline?.choices || {},
       availablePoints:baseline?.points ?? 0,
       itemGrantedBy:baseline?.itemGrantedBy, socketedJewels:baseline?.socketedJewels,
-      onImport:() => byId('file').click()
+      onImport:() => byId('file').click(),
+      onBrowseLoot() {
+        location.hash = 'character';
+        drawView();
+        const host = byId('lootbox-reference');
+        host.focus({preventScroll:true});
+        host.scrollIntoView({block:'start'});
+      }
     };
     mountPoint.replaceChildren();
     control = window.POTCTree.mount(mountPoint, options);
@@ -89,8 +96,15 @@
   };
   byId('character-import').addEventListener('click', () => byId('file').click());
   window.addEventListener('hashchange', drawView);
+  function showLootbox(snapshot) {
+    const host=byId('lootbox-reference');
+    try { window.POTCLootbox.render(host,snapshot); }
+    catch { host.textContent='Lootbox details unavailable for this export.'; }
+  }
+  showLootbox(null);
   window.addEventListener('potc-character-change', e => {
     const c = e.detail;
+    showLootbox(c);
     if (!c) { startReference(); return; }
     try { mount(c.pack,{ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints,itemGrantedBy:c.itemGrantedBy,socketedJewels:c.socketedJewels}); }
     catch (error) {

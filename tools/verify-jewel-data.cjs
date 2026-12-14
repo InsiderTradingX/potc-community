@@ -17,7 +17,7 @@ function rollCases(modifiers) {
  }
  return {rolls,steps};
 }
-for(const version of ['2.5.71','2.5.72']){
+for(const version of process.argv.includes('--current-only')?['2.5.80']:['2.5.71','2.5.72','2.5.80']){
  const o=loadOracle(version),p=o.pack, jewelTemplates=Object.values(p.items).filter(t=>t.tags?.includes('jewel'));
  const normal=(a,t)=>(!a.itemTypes?.length||a.itemTypes.some(x=>t.tags.includes(x)))&&(!a.itemTags?.length||a.itemTags.some(x=>t.tags.includes(x)));
  const affixCases=Object.entries(p.affixes).flatMap(([side,map])=>Object.entries(map).flatMap(([id,a])=>{
@@ -26,7 +26,13 @@ for(const version of ['2.5.71','2.5.72']){
  }));
  const [nreg,ncor]=[affixCases.filter(x=>x.key!=='corruptionImplicits').length,affixCases.filter(x=>x.key==='corruptionImplicits').length];
  assert.equal(nreg,17);assert.equal(ncor,20);assert.equal(jewelTemplates.length,12);
- let tests=0,normalCases=0,corruptionCases=0,contexts=0,templateRollCases=0,mixed=0,titleCases=0,missingRoll=0;
+ // Current imports carry a display-only subset of the definitions. The
+ // original eligibility metadata is only needed to build synthetic fixtures.
+ if(version==='2.5.80')for(const {a,side} of affixCases){
+   p.affixes[side][a.id]=Object.fromEntries(['id','type','name','tier','tags','flags','modifiers']
+     .filter(k=>a[k]!=null).map(k=>[k,a[k]]));
+ }
+ let tests=0,normalCases=0,corruptionCases=0,contexts=0,templateRollCases=0,mixed=0,titleCases=0,shifted=0;
  function check(inst,why){let expected,got;
   try {
    expected={name:o.title(inst),lines:o.jewelLines(inst)};
@@ -57,6 +63,17 @@ for(const version of ['2.5.71','2.5.72']){
   const little={};for(const [k,vs] of Object.entries(sideArrays))little[k]=vs.slice(0,2).reverse();
   check({templateId:t.id,affixes:little,explicitRolls:[1,0,1],unidentified:true},'mixed section/order, unidentified');mixed++;
  }
- console.log(JSON.stringify({version:p.version,templates:jewelTemplates.length,regularIds:nreg,corruptionIds:ncor,contexts,normalCases,corruptionCases,templateRollCases,mixed,titleCases,tests}));
+ // Check that a changed range or tier is respected even with a familiar ID.
+ if(version==='2.5.80')for(const {a,key,side,applies} of affixCases){
+   if(!a.modifiers.length||a.modifiers[0].max===a.modifiers[0].min)continue;
+   const f=p.affixes[side][a.id],t=jewelTemplates.find(applies);
+   f.tags=[...f.tags,'decided-tier'];
+   f.modifiers=f.modifiers.map(m=>({...m,min:m.min*2,max:m.max*2,step:(m.step??1)*2}));
+   for(const roll of [0,.5,1]){
+     check({templateId:t.id,affixes:{[key]:[{id:a.id,roll}]}},'adjusted range '+a.id);
+     ++shifted;
+   }
+ }
+ console.log(JSON.stringify({version:p.version,shifted,templates:jewelTemplates.length,regularIds:nreg,corruptionIds:ncor,contexts,normalCases,corruptionCases,templateRollCases,mixed,titleCases,tests}));
 }
 console.log('Card output digest',hash.digest('hex'));

@@ -54,15 +54,45 @@ function make(o){
   }
   return {affixes,explicit};
 }
-function write(oracle,output){
-  const versions={},tables=[];
-  for(const v of ['2.5.71','2.5.72']){
+// The current client provides the definitions of individual items in _cards.
+// Match the renderer by stat structure, never by the identity of a private item.
+function currentFormats(oracle){
+  const {shape}=require('../jewel.js');
+  const {pack}=oracle,recipes=make(oracle),formats={};
+  function add(recipe,mods,tags,flags){
+    const key=shape(mods,tags,flags);
+    assert(key);
+    const {min,max}=mods[0]??{};
+    let fmt;
+    if(recipe.l){
+      assert.equal(min,max);
+      fmt={lines:recipe.l,...(mods.length?{fixed:min}:{})};
+    } else {
+      const scale=Math.abs(min)/recipe.a;
+      assert(scale===1||scale===100);
+      assert.equal(Number((recipe.a+(recipe.n-1)*recipe.d).toFixed(6)),Math.abs(max)/scale);
+      fmt={before:recipe.b,after:recipe.e,scale};
+    }
+    if(formats[key])assert.deepEqual(formats[key],fmt);
+    formats[key]=fmt;
+  }
+  for(const [id,{side,fmt}] of Object.entries(recipes.affixes)){
+    const a=pack.affixes[side==='prefix'?'prefixes':'suffixes'][id];
+    add(fmt,a.modifiers,a.tags,a.flags);
+  }
+  for(const [id,exp] of Object.entries(recipes.explicit))exp.forEach((fmt,i)=>add(fmt,[pack.items[id].explicits[i]]));
+  return {[pack.version]:formats};
+}
+function write(oracle,output,currentOnly=false){
+  const {versions,tables}=currentOnly?require('../jewel-data.js'):{versions:{},tables:[]};
+  if(!currentOnly)for(const v of ['2.5.71','2.5.72']){
     const o=oracle.loadOracle(v),obj=make(o);
     let idx=tables.findIndex(x=>JSON.stringify(x)===JSON.stringify(obj));if(idx<0){idx=tables.length;tables.push(obj);}
     versions[o.pack.version]=idx;
   }
-  const data=JSON.stringify({versions,tables}).replace(/</g,'\\u003c');
+  const cardFormats=currentFormats(oracle.loadOracle('2.5.80'));
+  const data=JSON.stringify({versions,tables,cardFormats}).replace(/</g,'\\u003c');
   fs.writeFileSync(output,'// Generated factual jewel display parameters. See tools/generate-jewel-data.cjs.\n(function(root,data){if(typeof module===\'object\' && module.exports)module.exports=data;else root.POTCJewelData=data;})(globalThis,'+data+');\n');
 }
-if(require.main===module)write(require('./jewel-public-renderer.cjs').fromDirectory(process.argv[2]),process.argv[3]);
+if(require.main===module)write(require('./jewel-public-renderer.cjs').fromDirectory(process.argv[2]),process.argv[3],process.argv.includes('--current-only'));
 module.exports={make,write};

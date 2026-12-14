@@ -53,13 +53,12 @@ class PublicIndexTest(unittest.TestCase):
             queue.extend(new)
             visited.update(new)
         self.assertEqual(visited, nodes.keys())
-        if self.data["version"] == "2.5.71+39648f11f9":
+        if self.data["version"] == "2.5.80+eb92dfe34b":
             self.assertEqual((len(nodes), sum(map(len, nodes.values())) // 2, root), (1182, 1265, "central_start"))
             self.assertEqual(sum(bool(n.get("options")) for n in records), 2)
 
     def test_shipped_tooltips_match_the_public_source(self):
-        if self.data["version"] != "2.5.71+39648f11f9":
-            self.skipTest("This fingerprint pins public pack 2.5.71+39648f11f9")
+        self.assertEqual(self.data["version"], "2.5.80+eb92dfe34b")
         records = self.data["nodes"]
         self.assertTrue(all("description" in n for n in records))
         self.assertEqual(sum(bool(n["description"]) for n in records), 1170)
@@ -78,8 +77,8 @@ class PublicIndexTest(unittest.TestCase):
                 row["options"] = {o["id"]: o["text"] for o in node["options"]}
             text[node["id"]] = row
         payload = json.dumps(text, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode()
-        # Computed independently from player-pack-AotQ1qZX.json, keyed by official node and option ID.
-        self.assertEqual(hashlib.sha256(payload).hexdigest(), "eeb8214bcfbbfd9c98e5fa80fa9a4206908f987fd45fcbc5411a332d883a4088")
+        # Computed independently from player-pack-DRJrFh0s.json, keyed by official node and option ID.
+        self.assertEqual(hashlib.sha256(payload).hexdigest(), "5c2814e7421ed742c4418f2ebf93b1dd664031686c80556fff663a832f08488c")
 
     def test_omitted_and_empty_descriptions_are_distinct(self):
         pack = dict(version="synthetic", rules={}, items={}, affixes={}, tree={

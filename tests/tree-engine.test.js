@@ -64,7 +64,7 @@ test('real shipped tree has one connected component and legal routes from its st
   assert.equal(g.nodes.size,1182);assert.equal(g.edges.length,1265);
   const p=T.createPlan(g,{budget:500});for(const [id,n] of g.nodes) {
     assert(Number.isFinite(n.x)&&Number.isFinite(n.y));
-    const r=p.route(id);assert(r.ok,id);if(id!==g.root)assert.equal(r.path.at(-1),id);
+    const r=p.route(id);if(n.placeholder){assert.equal(r.ok,false);continue;}assert(r.ok,id);if(id!==g.root)assert.equal(r.path.at(-1),id);
   }
   const choice=[...g.nodes.values()].find(n=>n.options.length);
   assert(p.allocate(choice.id).ok);assert(p.setChoice(choice.id,choice.options[0].id).ok);
@@ -96,4 +96,36 @@ test('looking at a refund reports exactly how many nodes would detach and never 
   assert.equal(p.refundInfo('leaf').ok,true);
   assert.deepEqual(p.exportPlan(),before);assert.equal(p.canUndo,undo);
   p.allocate('b');assert.equal(p.refundInfo('a').ok,true);
+});
+
+test('2.5.80 level-ups award two points through 5 and never count bonuses',()=>{
+  assert.equal(T.CURRENT,'2.5.80+eb92dfe34b');
+  for(const [level,want] of [[1,0],[2,2],[5,8],[6,9],[27,30],[100,103],[1.5,null],[0,null],[101,null]])
+    assert.equal(T.levelPoints(level,T.CURRENT),want);
+  assert.equal(T.levelPoints(6,'2.5.71+39648f11f9'),null);
+});
+test('only audited legacy builds migrate, with every node and choice revalidated',()=>{
+  require('../tree-data.js');
+  const g=T.normalize(globalThis.POTC_TREE_DATA);
+  const plan=T.createPlan(g,{budget:5});
+  assert(plan.allocate('nt_charge_pick_1').ok);
+  assert(plan.setChoice('nt_charge_pick_1','tts').ok);
+  const current=plan.exportPlan();
+  for(const version of ['2.5.71+39648f11f9','2.5.72+b18d94da39']){
+    const legacy={...current,version};
+    assert.deepEqual(T.importPlan(g,legacy).exportPlan(),current);
+    assert.equal(legacy.version,version);
+    assert.throws(()=>T.importPlan(g,{...legacy,choices:{nt_charge_pick_1:'missing'}}));
+    assert.throws(()=>T.importPlan(g,{...legacy,nodes:[...legacy.nodes,'nonexistent']}));
+    assert.throws(()=>T.importPlan(g,{...legacy,budget:4}));
+  }
+  assert.throws(()=>T.importPlan(g,{...current,version:'2.5.80+ffffffffaa'}),/matching version/);
+  const placeholders=[...g.nodes.values()].filter(n=>n.placeholder);
+  assert.equal(placeholders.length,2);
+  for(const n of placeholders){
+    assert(!plan.allocate(n.id).ok);
+    assert.throws(()=>T.importPlan(g,{...current,nodes:[...current.nodes,n.id]}),/Coming Soon/);
+  }
+  const without=globalThis.POTC_TREE_DATA.nodes.filter(n=>!n.placeholder).map(n=>({...n,edges:n.edges.filter(id=>!g.nodes.get(id).placeholder)}));
+  assert.deepEqual(T.importPlan(T.normalize({...globalThis.POTC_TREE_DATA,nodes:without}),current).exportPlan(),current);
 });

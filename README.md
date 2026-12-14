@@ -2,14 +2,21 @@
 
 [**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
 
-An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.4 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.5 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+
+## Game update · 2.5.80
+
+- Open **2.5.80 · What’s new** on the tree to jump to any of the six revised passives. Streamstalker now gives 1% increased experience per Watch Streak day, capped at 7%. The other updates affect One Guy, Content Creator and the three mask commands.
+- **By level** sets the base point budget for levels 1–100. Level 1 starts with zero points. Levels 2–5 grant two each, followed by one per level. Level 27 gives 30 points before separate rewards. Importing a character keeps the allocation and available points from the game.
+- **Character → Lootbox tree** lists 88 nodes across five stages and 28 milestones. Search by effect or filter by node type. Importing adds progress, allocations and availability. The Relic Hunter now has a 1% chance for an extra Unique and excludes Gold. The Starter Box grants 10 Gold, and the Lootbox item level now follows the level at which it was earned, capped at 85.
+- Re-export a character to refresh its items, modifiers and available crafts. The game now supplies many definitions with individual character responses. The planner reads those cards locally, including item-specific tiers. It can list observed rolls and valid crafting targets. It cannot infer a complete pool of unseen modifiers or their drop rates.
 
 ## Use the planner
 
 1. Open **Passive tree** and set a planning budget. Hover over any node to see its name, allocation status and effects without changing your selected route. You can also search by name or stat, then click or tap a node to open the full inspector. Zoom with the wheel or buttons and drag to pan.
 2. Inspect the highlighted route, its point cost and the passive modifiers. Choose **Allocate route** to add the path. Try another branch, change a choice passive, refund a leaf node, or use **Undo** and **Redo**. The planner preserves a connected path to the start.
-3. For a quick example, search **Opening Act** on a fresh tree. In the bundled game version it takes five points from the start. Allocate the route and select an option to see its modifiers. [Open a five-point example with the TTS option selected](https://insidertradingx.github.io/potc-community/#build=z.eJxljUsOgjAURfdypxZiiyh0K8Y0tZRPxJa8PnFA2LshcUIY3u9Z0EZ6W4bGFNllTN5n02hDNksIzJ7SEAM0VF7mN3kq6uulaqVsawhQjNvQ-cBkR5PYEkPg-Wk6z9ClQIiNT9B32EoWCuLQDWxcb6nzZhrcy2zM799J5rxT-0zhIeD6OLgNsByPNJgT1vUHKWtKQA).
-4. Use **My builds** to name and save a route on this device, compare its nodes, choices and passive modifiers with another route, or copy a build link for another player. You can also save or load a tree as JSON. A build link or tree JSON contains the target allocation, choices, budget, start and game version. It does not include a character, gear, account identifiers or your local build name. Anyone with the link can see that allocation. Different tree versions are rejected to avoid silently moving points.
+3. For a quick example, search **Opening Act** on a fresh tree. In the bundled game version it takes five points from the start. Allocate the route and select an option to see its modifiers. [Open a five-point example with the TTS option selected](https://insidertradingx.github.io/potc-community/#build=z.eJxljcsKgzAQRf_lbhtFYwWbXyklxDg-qM1IMrUL8d-L0E1xeZ9nQ8_x5QQGC4vPJBJly-xCtpZQWCmmiQMMdF7nTXGh9qa7nqprC4XIfAw9BYlutklcFCi0724ggakVAneUYO5wTVlpqFM3iPWjiwPZZfJPezA_PyfZ4k_9ZxoPBT_y5A_Adj4yEEnY9y-lRkr1).
+4. Use **My builds** to name and save a route on this device, compare its nodes, choices and passive modifiers with another route, or copy a build link for another player. You can also save or load a tree as JSON. A build link or tree JSON contains the target allocation, choices, budget, start and game version. It does not include a character, gear, account identifiers or your local build name. Anyone with the link can see that allocation. Older reference builds from 2.5.71 and 2.5.72 open on the 2.5.80 tree after the planner checks every node, choice, path and point cost. The original save stays unchanged. Other unverified versions require a matching tree.
 5. To use the app offline, [download the repository ZIP](https://github.com/InsiderTradingX/potc-community/archive/refs/heads/main.zip), extract the entire archive, and open `index.html` in a current desktop browser. If your browser blocks local-file features, run `python -m http.server 8000` in the extracted folder and open `http://localhost:8000/`. JSON export works independently of saved browser storage.
 
 ## Plan from your character
@@ -18,26 +25,27 @@ An unofficial, local-first build planner for **Path of Twitch Chat**. Community 
 
 Sign in to POTC, open the companion on the game tab and export your character. Click **Import character** in the planner and select the JSON. The tree starts from the character’s manually allocated passives, chosen options and available points. You can change the budget to plan for future levels. The **Character** workspace also includes equipment analysis, crafting targets, passive suggestions, the timeout model and the game database.
 
-The extension is experimental. Compatibility with a live signed-in game session is unverified. A sanitized HAR containing the character summary, equipment, skill tree and content pack is an alternative for local import. Keep private snapshots and HARs off GitHub. **Clear character** removes the loaded snapshot from memory. Only tree plans explicitly saved in **My builds** persist in browser storage. Use the dialog’s **Delete** button to remove those plans. Files you export remain on your device.
+The planner was verified using a 2.5.80 companion export. The extension itself was not exercised in a signed-in game session during this update. A sanitized HAR containing the character summary, equipment, skill tree and content pack is an alternative for local import. Keep private snapshots and HARs off GitHub. **Clear character** removes the loaded snapshot from memory. Only tree plans explicitly saved in **My builds** persist in browser storage. Use the dialog’s **Delete** button to remove those plans. Files you export remain on your device.
 
 ## Data and calculation scope
 
-The bundled reference uses the [POTC 2.5.71 player pack](https://potc.quin69.tv/assets/player-pack-AotQ1qZX.json). The full passive tree is identical in the [2.5.72 player pack](https://potc.quin69.tv/assets/player-pack-MZiEvQHW.json), including the wording, numbers and units on all **1,182 passives**. Saved plans keep the same reference version so existing links still open.
+The [2.5.80 public player pack](https://potc.quin69.tv/assets/player-pack-DRJrFh0s.json) provides the reference tree. It contains 1,182 nodes, including two unfinished boss rewards that cannot be allocated. The [public content response](https://potc.quin69.tv/api/v1/content) and current companion exports omit those two placeholders. Both representations have the same 1,180 remaining nodes, including the starting node.
 
 Hover cards use the game's authored node names, effect lines, flavour text, commands and choice descriptions. All 1,170 nonempty descriptions keep their line order. The 12 empty jewel sockets have no passive modifiers of their own. On supported character imports, occupied sockets show the equipped jewel’s name and rolled effects. The two choice nodes each list 11 options until you choose one. The node inspector also shows the complete text. See the [full-tree audit and reproducible check](docs/hover-card-audit.md). The map and its reference cards work offline. Importing a character uses the source text from that character's pack when present.
 
-Routes minimize the point cost of new nodes on the connected graph. The budget is a planning input, not an estimate of your points at a given level. Stat changes compare passive modifiers against the starting tree. Tagged modifiers are kept separate. Conditional effects, unlocks, jewel contents and some keystone interactions need in-game verification. The planner does not predict every final character stat, refund currency cost or in-game eligibility rule. For example, GDPR changes how challenge rewards affect the point budget.
+Routes minimize the point cost of new nodes on the connected graph. Manual budgets are independent of character level. The optional level calculator excludes League Challenge rewards and points granted by passives. Stat changes compare passive modifiers against the starting tree. Tagged modifiers are kept separate. Conditional effects, unlocks, jewel contents and some keystone interactions need in-game verification. The planner does not predict every final character stat, refund currency cost or in-game eligibility rule. For example, GDPR changes how challenge rewards affect the point budget.
 
 The interactive tree is inspired by [Path of Building](https://pathofbuilding.community/). This project is independent of Path of Building, Quin69, Twitch and the game developers. Node data describes POTC’s mechanics. The renderer and interface use original graphics.
 
 ## Publishing and updates
 
-The root of [`main`](https://github.com/InsiderTradingX/potc-community/tree/main) deploys to GitHub Pages. Check the [deployment history](https://github.com/InsiderTradingX/potc-community/deployments) after updating the site. The Chrome companion remains version 0.3.0 and works with the same snapshot format.
+The root of [`main`](https://github.com/InsiderTradingX/potc-community/tree/main) deploys to GitHub Pages. Check the [deployment history](https://github.com/InsiderTradingX/potc-community/deployments) after updating the site. The Chrome companion remains at 0.3.0. Its existing snapshot format carries the new equipment cards.
 
 To refresh the reference index, download the current public `player-pack-HASH.json` from the official game and keep its original filename. Run the generator and review changed fields, graph integrity and tests before publishing. The generator rejects HARs and character exports.
 
 ```sh
 python3 tools/generate-tree-index.py player-pack-HASH.json tree-data.js
+python3 tools/generate-lootbox-data.py player-pack-HASH.json lootbox-data.js
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```

@@ -113,3 +113,23 @@
 .potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-flavour,.potc-tree .pt-hovercard.pt-tooltip-compact .pt-hover-state{margin-top:6px}
 
 .potc-tree .pt-jewel-disclosure{margin:8px 0;padding:6px 8px;border-left:2px solid #83775b;background:#171819;color:#c3c7c7;font:12px/1.35 system-ui,sans-serif}
+
+/* Game data update and level-based budgeting. */
+.potc-tree .pt-heading .pt-kicker{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.potc-tree button.pt-patch-button{font:600 11px/1.5 system-ui,sans-serif;color:var(--pt-active);border-color:#3c5e55;background:#1a302b;border-radius:5px;padding:2px 8px;min-height:24px}
+.potc-tree .pt-update-dialog{width:min(550px,94vw);padding:clamp(16px,3vw,26px);border:1px solid #615843;border-radius:12px;box-shadow:0 18px 80px #000b;color:var(--pt-text);background:#191c20;line-height:1.5;max-height:88svh;overscroll-behavior:contain}
+.pt-update-dialog::backdrop{background:#05080bd6}
+.potc-tree .pt-dialog-title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px}
+.potc-tree .pt-dialog-title h2{margin:4px 0 0;color:var(--pt-gold);font:600 26px/1.2 Georgia,serif}
+.potc-tree .pt-update-dialog h3{color:var(--pt-gold);font-size:16px;margin:14px 0 4px;border-top:1px solid var(--pt-border);padding-top:12px}
+.potc-tree .pt-patch-hint{font-size:13px;color:#bec4c4}
+.potc-tree .pt-patch-list{list-style:none;padding:0;margin:0}
+.potc-tree .pt-patch-list li{margin:8px 0}
+.potc-tree .pt-patch-list button{display:inline;min-height:auto;color:var(--pt-active);padding:0;border:none;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.potc-tree .pt-budget-dialog{width:min(425px,94vw)}
+.potc-tree .pt-level-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:14px 0;border-block:1px solid var(--pt-border);margin:14px 0}
+.potc-tree .pt-level-row input{width:76px;margin-left:6px}
+.potc-tree .pt-level-row output{font-size:17px;font-weight:650;color:var(--pt-active)}
+.potc-tree .pt-budget-error{color:#ffb5a5}
+.potc-tree .pt-budget-error:empty{display:none}
+.potc-tree .pt-cluster{flex-wrap:wrap}

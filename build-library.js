@@ -175,9 +175,12 @@
       function nodeNames(ids,version){return ids.slice(0,30).map(id=>label(id,version)).join(', ')+(ids.length>30?' … ('+(ids.length-30)+' more)':'');}
       function showComparison(s) {
         try{
-          const before=cleanPlan(s.plan),after=active(),x=compare(before,after),diff=work().comparePlans(before,after);
+          const before=cleanPlan(s.plan),after=active();
+          // The engine validates both inputs on this graph before comparing IDs.
+          const diff=work().comparePlans(before,after),x=compare({...before,version:after.version},after);
           comp.replaceChildren(el(d,'h4',null,'Current tree compared with '+s.name),
             el(d,'p',null,'Allocated nodes: '+x.savedCount+' → '+x.currentCount+'  ·  Budget: '+x.savedBudget+' → '+x.currentBudget));
+          if(before.version!==after.version)comp.append(el(d,'p','bl-note','Comparing both builds using the current tree, '+after.version+'.'));
           const rows=(diff.changes||[]).map(modifierView).filter(Boolean);
           if(rows.length){
             const block=el(d,'details','bl-mods');block.open=true;
@@ -204,7 +207,7 @@
           comp.append(el(d,'small','bl-note','Totals cover unconditional passive modifiers. Gear, conditional triggers and final character stats can differ in game.'));
           let count=0;
           for (const [k,items] of [['Added',x.added],['Removed',x.removed],['Choices changed',x.changed]]) {
-            if(!items.length)continue;const block=el(d,'details'),summary=el(d,'summary',null,k+' ('+items.length+')');block.append(summary,el(d,'p',null,nodeNames(items,s.plan.version)));comp.append(block);count++;
+            if(!items.length)continue;const block=el(d,'details'),summary=el(d,'summary',null,k+' ('+items.length+')');block.append(summary,el(d,'p',null,nodeNames(items,after.version)));comp.append(block);count++;
           }
           if(!count) comp.append(el(d,'p',null,'Both trees select the same nodes and choices.'));
           comp.hidden=false;tell('Comparison updated.');
@@ -214,6 +217,8 @@
         const w=work(), answer=await w.loadPlan(cleanPlan(plan));
         if(answer===false||answer?.ok===false)throw Error(answer?.reason||'This build cannot be used with the loaded tree.');
         w.showTree?.();
+        const current=w.getPlan().version;
+        return current===plan.version?'':' Updated to game '+current.split('+')[0]+'.';
       }
       function redraw(){
         list.replaceChildren();comp.hidden=true;
@@ -226,7 +231,7 @@
           const actions=el(d,'div','bl-actions');
           actions.append(btn('Load',async()=>{try{
             if(!win.confirm('Replace the current draft with “'+s.name+'”?'))return;
-            await apply(s.plan);dlg.close();toast('Loaded “'+s.name+'”.');
+            const note=await apply(s.plan);dlg.close();toast('Loaded “'+s.name+'”.'+note);
           }catch(e){tell(e.message);}}), btn('Compare',()=>showComparison(s)),btn('Delete',()=>{
             if(!win.confirm('Delete “'+s.name+'” from this device?'))return;
             try{const fresh=readSlots(win.localStorage);win.localStorage.setItem(KEY,JSON.stringify(fresh.filter(v=>v.name!==s.name)));redraw();tell('Build deleted.');}
@@ -270,7 +275,7 @@
           const plan=await readLink(hash);
           if(seq!==token||win.location.hash!==hash)return;
           if(!first&&!win.confirm('Replace the current draft with the tree from this link?'))return;
-          await apply(plan);toast('Shared build loaded. Save a copy in My builds to keep it on this device.');
+          const note=await apply(plan);toast('Shared build loaded.'+note+' Save a copy in My builds to keep it on this device.');
         }catch(e){handled='';toast('Could not open this build. '+(e.message||'Check the link and tree version.'));}
       }
       win.addEventListener('hashchange',()=>fromURL(false));
