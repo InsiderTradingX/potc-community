@@ -8,11 +8,13 @@
   <meta name="description" content="Plan a Path of Twitch Chat passive tree, explore routes and compare passive modifiers before spending points in the game.">
   <title>Path of Twitch Building · Passive tree planner</title>
   <link rel="icon" type="image/svg+xml" href="compass.svg">
-  <link rel="stylesheet" href="character.css?v=0.5.0">
-  <link rel="stylesheet" href="shell.css?v=0.5.0">
-  <link rel="stylesheet" href="tree.css?v=0.5.0">
-  <link rel="stylesheet" href="build-library.css?v=0.5.0">
-  <link rel="stylesheet" href="lootbox.css?v=0.5.0">
+  <link rel="stylesheet" href="character.css?v=0.5.1">
+  <link rel="stylesheet" href="shell.css?v=0.5.1">
+  <link rel="stylesheet" href="tree.css?v=0.5.1">
+  <link rel="stylesheet" href="build-library.css?v=0.5.1">
+  <link rel="stylesheet" href="bench.css?v=0.5.1">
+  <link rel="stylesheet" href="loadout.css?v=0.5.1">
+  <link rel="stylesheet" href="lootbox.css?v=0.5.1">
 </head>
 <body>
   <a class="skiplink" href="#main-content">Skip to planner</a>
@@ -20,7 +22,7 @@
     <div class="site-header-inner">
       <a class="site-brand" href="#tree" aria-label="Path of Twitch Building home">
         <img src="compass.svg" width="39" height="39" alt="">
-        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.5</span></span>
+        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.5.1</span></span>
       </a>
       <nav class="site-tabs" aria-label="Workspace">
         <a href="#tree" data-view="tree" aria-current="page">Passive tree</a>
@@ -41,10 +43,13 @@
       <div class="view-lead"><div class="view-kicker">CHARACTER WORKSPACE</div><h1>Character analysis</h1><p>Import your character to inspect equipment, recommended passives, crafting targets and defenses, or browse the Lootbox Tree below.</p></div>
       <div class="character-tools">
         <button id="character-import" type="button">Import HAR / companion JSON</button>
+        <button type="button" id="compare-loadout" disabled title="Compare this character with another local snapshot or HAR">Compare snapshot</button>
+        <input type="file" id="compare-file" accept=".har,.json" hidden>
         <button type="button" id="save" disabled>Export private snapshot</button><button type="button" id="reset" disabled>Clear character</button>
         <a href="downloads/POTC_Companion_Chrome_v03.zip" download>Download Chrome companion</a>
         <a href="https://github.com/InsiderTradingX/potc-community#use-the-planner">Setup guide</a>
       </div>
+      <div id="snapshot-diff" role="region" aria-label="Snapshot comparison" tabindex="-1" hidden></div>
       <div id="overview"></div><div class="nav" id="nav"></div><div id="content"></div>
       <div id="lootbox-reference" tabindex="-1" role="region" aria-label="Lootbox tree"></div>
     </div>
@@ -104,19 +109,22 @@
     </dialog>
   </template>
   <noscript>This planner needs JavaScript to draw the tree and calculate paths. No login is required.</noscript>
-  <script src="duration.js?v=0.5.0"></script>
-  <script src="jewel-data.js?v=0.5.0"></script>
-  <script src="jewel.js?v=0.5.0"></script>
-  <script src="planner.js?v=0.5.0"></script>
-  <script src="tree-data.js?v=0.5.0"></script>
-  <script src="community.js?v=0.5.0"></script>
-  <script src="tree-engine.js?v=0.5.0"></script>
-  <script src="flag-effects.js?v=0.5.0"></script>
-  <script src="tree-ui.js?v=0.5.0"></script>
-  <script src="lootbox-data.js?v=0.5.0"></script>
-  <script src="lootbox.js?v=0.5.0"></script>
-  <script src="workbench.js?v=0.5.0"></script>
-  <script src="build-library.js?v=0.5.0"></script>
+  <script src="duration.js?v=0.5.1"></script>
+  <script src="jewel-data.js?v=0.5.1"></script>
+  <script src="jewel.js?v=0.5.1"></script>
+  <script src="bench.js?v=0.5.1"></script>
+  <script src="loadout.js?v=0.5.1"></script>
+  <script src="session-recap.js?v=0.5.1"></script>
+  <script src="planner.js?v=0.5.1"></script>
+  <script src="tree-data.js?v=0.5.1"></script>
+  <script src="community.js?v=0.5.1"></script>
+  <script src="tree-engine.js?v=0.5.1"></script>
+  <script src="flag-effects.js?v=0.5.1"></script>
+  <script src="tree-ui.js?v=0.5.1"></script>
+  <script src="lootbox-data.js?v=0.5.1"></script>
+  <script src="lootbox.js?v=0.5.1"></script>
+  <script src="workbench.js?v=0.5.1"></script>
+  <script src="build-library.js?v=0.5.1"></script>
   <script src="tips.js?v=1"></script>
 </body>
 </html>

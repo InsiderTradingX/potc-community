@@ -83,7 +83,7 @@ function init() {
 function roll(m,r=.5){let a=num(m.min),b=num(m.max),s=num(m.step)||1,n=Math.floor(Number(((b-a)/s).toFixed(6)))+1;return Number((a+Math.min(n-1,Math.floor(clamp(r,0,1)*n))*s).toFixed(6))}
 function affixes(i){return [...(i.affixes?.prefixes||[]),...(i.affixes?.suffixes||[]),...(i.affixes?.corruptionImplicits||[])]}
 function norm(m,v,tags=[]){return {key:m.stat||m.key,kind:m.kind||'AddFlat',v:v??m.value??m.bps??0,tags:[...tags,...(m.tags||[])],flag:m.flag,per:m.per,when:m.when}}
-function itemMods(i) {
+function itemMods(i,breakdown) {
   if(!i)return [];
   const t=P.items[i.templateId],out=[],local=new Map();
   if(!t)return [{kind:'Flag',flag:'Missing item definition'}];
@@ -93,6 +93,7 @@ function itemMods(i) {
     (t[key]||[]).forEach((m,j)=>out.push(norm(m,roll(m,i[rolls]?.[j]??.5))));
   }
   if (i.unidentified) return out;
+  const baseMods=breakdown ? new Set(out) : null;
   const corruption=new Set(i.affixes?.corruptionImplicits||[]);
   for(const a of affixes(i)) {
     const f=A[a.id];
@@ -109,16 +110,28 @@ function itemMods(i) {
       let v=roll(m,a.roll);
       if(bonusBps)v=Math.floor(v*(10000+bonusBps)/10000/step)*step;
       const pct=m.kind?m.kind==='AddPct':tags.includes('percent')&&!m.key.endsWith('Bps');
-      if(pct&&tags.includes('local'))local.set(m.key,(local.get(m.key)||0)+v);
+      if(tags.includes('local')&&(pct||cardIndex.localStats.has(m.key))&&!local.has(m.key))local.set(m.key,[]);
+      if(pct&&tags.includes('local'))local.get(m.key).push(v);
       else out.push({...norm({...m,kind:pct?'AddPct':'AddFlat'},v,scope),
         globalDefence:cardIndex.localStats.has(m.key)&&!tags.includes('local')&&!t.tags?.includes('jewel')});
     }
     for(const flag of f.flags||[])out.push({kind:'Flag',flag});
   }
-  for(const [k,v] of local) {
-    const base=out.filter(m=>m.key===k&&m.kind==='AddFlat'&&!m.tags?.length).reduce((total,m)=>total+m.v,0);
-    const extra=Math.floor(base*v/10000);
-    if(extra)out.push(norm({key:k},extra));
+  // Local increases stack before rounding. Global bonuses stay outside the item total.
+  for(const [key,rates] of local) {
+    const parts=out.filter(m=>m.key===key&&m.kind==='AddFlat'&&!m.globalDefence&&!m.tags?.length&&!m.when&&!m.per);
+    const subtotal=parts.reduce((total,m)=>total+m.v,0);
+    const extra=Math.floor(subtotal*rates.reduce((sum,v)=>sum+v,0)/10000);
+    if(extra) {
+      const boost=norm({key},extra);
+      out.push(boost);
+      parts.push(boost);
+    }
+    if(breakdown&&parts.length) {
+      const base=parts.reduce((sum,m)=>sum+(baseMods.has(m)?m.v:0),0);
+      const group={first:parts[0],base,flat:subtotal-base,rates,extra,total:subtotal+extra};
+      for(const m of parts)breakdown.set(m,group);
+    }
   }
   return out;
 }
@@ -140,14 +153,33 @@ function durationRange(m, affixTags) {
   const negative=l.value<0 || r.value<0;
   return magnitude+'% '+(m.kind==='MorePct'?(negative?'less ':'more '):(negative?'reduced ':'increased '))+l.name+extra;
 }
+function modifierScope(tag) {
+  const match=/^redemption_type:([a-z0-9_]+)$/.exec(tag);
+  if(!match)return tag;
+  const label=match[1].split('_').map(word=>['sfx','tts','ai'].includes(word)?word.toUpperCase():word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+  return label+' redemptions';
+}
 function displayDelta(k,v) {
   const [key,scope]=k.split('|');
   const m={key,kind:'AddFlat',value:v,tags:scope?scope.split(','):[]}, d=globalThis.POTCDuration.parts(m);
   if(d?.unit==='seconds')return globalThis.POTCDuration.formatLine(m);
   if(d?.unit==='%')return signDuration(d.value)+' percentage point'+(Math.abs(d.value)===1?'':'s')+' to '+d.name+' bonus'+(d.tags.length?' · '+d.tags.join(', '):'');
-  return signed(key,v)+' '+stat(key)+(scope?' ('+scope+')':'');
+  return signed(key,v)+' '+stat(key)+(scope?' ('+scope.split(',').map(modifierScope).join(', ')+')':'');
 }
-function modText(m){const time=globalThis.POTCDuration.formatLine(m);if(time)return time+(m.per?' · conditional scaling':'')+(m.when?' · conditional effect':'');if(m.kind==='Flag')return m.flag||'Special effect';return `${m.kind==='AddPct'||m.kind==='MorePct'?(m.v>0?'+':'')+fmt(m.v/100)+'% '+(m.kind==='MorePct'?'more ':'increased '):signed(m.key||'',m.v)+' '}${stat(m.key||'')}${m.tags?.length?' ('+m.tags.join(', ')+')':''}${m.per?' · conditional scaling':''}`}
+function modText(m){const time=globalThis.POTCDuration.formatLine(m);if(time)return time+(m.per?' · conditional scaling':'')+(m.when?' · conditional effect':'');if(m.kind==='Flag')return m.flag||'Special effect';return `${m.kind==='AddPct'||m.kind==='MorePct'?(m.v>0?'+':'')+fmt(m.v/100)+'% '+(m.kind==='MorePct'?'more ':'increased '):signed(m.key||'',m.v)+' '}${stat(m.key||'')}${m.tags?.length?' ('+m.tags.map(modifierScope).join(', ')+')':''}${m.per?' · conditional scaling':''}`}
+function itemModifierLines(i) {
+  const breakdown=new Map();
+  return itemMods(i,breakdown).map(m=>{
+    const group=breakdown.get(m);
+    if(!group)return `<div>${h(modText(m))}${m.globalDefence?' (global)':''}</div>`;
+    if(m!==group.first)return '';
+    const {base,flat,rates,extra,total}=group;
+    const parts=[fmt(base)+' base'];
+    if(flat)parts.push(signed(m.key,flat)+' local');
+    if(rates.length)parts.push(rates.map(v=>signed('Bps',v)).join(' and ')+' local ('+signed(m.key,extra)+')');
+    return `<div>${h(modText({...m,v:total}))}</div><small>${h(parts.join(' · '))}</small>`;
+  }).join('');
+}
 function itemDetails(i) {
   const t=P.items[i.templateId]||{},requirements=req(i);
   const tags=(t.tags||[]).join(',');
@@ -164,7 +196,7 @@ function itemDetails(i) {
     ${i.unidentified?' <span class="pill">Unidentified</span>':''}
     ${i.corrupted?' <span class="pill">Corrupted</span>':''}
     ${!i.unidentified&&t.description?`<div class="muted char-lines">${h(t.description)}</div>`:''}
-    ${itemMods(i).map(m=>`<div>${h(modText(m))}${m.globalDefence?' (global)':''}</div>`).join('')}
+    ${itemModifierLines(i)}
     ${rolls.length?`<small class="char-affixes">${rolls.join(' · ')}</small>`:''}
     ${requirements.length?`<div class="bad">Requires ${h(requirements.join(', '))}</div>`:''}`;
 }
@@ -186,19 +218,10 @@ function gearPage(){let rows=gearRows(),stash=items.filter(i=>!gear(i)&&!equippe
 function paths(){let allocated=ids(),q=[...allocated].map(id=>[id,[]]),seen=new Set(allocated),out=[];while(q.length){let [id,path]=q.shift();if(path.length>=depth)continue;for(let next of N[id]?.edges||[]){if(seen.has(next)||!N[next]||N[next].placeholder)continue;seen.add(next);let n=N[next],p=[...path,next];let mods=p.flatMap(x=>nodeMods(N[x]));let e=evaluate(mods);let conditional=p.some(x=>N[x].options?.length||N[x].type==='gateway'||N[x].type==='jewel'||N[x].effects?.length||N[x].requirements);out.push({n,p,e,conditional});if(!conditional&&!e.warns.length)q.push([next,p])}}return out.sort((a,b)=>b.e.score/b.p.length-a.e.score/a.p.length)}
 function passivePage(){let rows=paths(),filter=search.toLowerCase();if(filter)rows=rows.filter(x=>(x.n.displayName+' '+x.n.description+' '+x.n.id).toLowerCase().includes(filter));return `<section><h2>Next passive paths</h2><p><a href="#tree">Open the interactive passive tree</a> to try a full build without spending in-game points.</p><div class="row"><label class="inline">Max points <select id="depth">${[1,2,3,4,5,6].map(x=>`<option ${x===depth?'selected':''}>${x}</option>`).join('')}</select></label><input id="search" type="search" placeholder="Search reachable nodes" value="${h(search)}"></div><p class="notice">${h(T.availablePoints)} points available now. ${T.availablePoints===0?'These are plans for future levels, not actions available today.':''} Only manually allocated nodes seed paths; belt-granted nodes are not assumed to unlock travel. Choice nodes and special effects require manual review.</p><div class="scroll"><table><thead><tr><th>Target passive</th><th>Path</th><th>Changes</th><th>Score / point</th></tr></thead><tbody>${rows.slice(0,150).map(({n,p,e,conditional})=>`<tr><td><strong>${h(n.displayName)}</strong><div class="muted">${h(n.description)}</div><small>${h(n.id)}</small></td><td>${p.length} pt${p.length===1?'':'s'}<div class="path">${p.map(x=>h(N[x].displayName)).join(' → ')}</div>${p.length<=T.availablePoints?' <span class="good">Within budget</span>':''}</td><td>${h(change(e))}${conditional?'<div class="warn">Choice / special effect — check in game</div>':''}${warn(e)}</td><td>${scoreText({score:e.score/p.length})}</td></tr>`).join('')||'<tr><td colspan="4">No matching nodes.</td></tr>'}</tbody></table></div><details><summary>Allocated and item-granted nodes</summary>${[...ids(),...(T.itemAllocations||[]).map(x=>x.nodeId)].map(id=>`<div class="item">${h(N[id]?.displayName||id)} · ${h(N[id]?.description||'')}${ids().has(id)?'':' <span class="pill">Item-granted</span>'}</div>`).join('')}</details></section>`}
 function legalAffixes(i){if(!cardIndex.fullPool)return [];let t=P.items[i.templateId]||{},tags=t.tags||[];return Object.values(A).filter(a=>a.minItemLevel!=null&&num(a.minItemLevel)<=num(i.itemLevel)&&(!a.itemTypes?.length||a.itemTypes.some(x=>tags.includes(x)))&&(!a.itemTags?.length||a.itemTags.some(x=>tags.includes(x)))&&!a.tags?.includes('corruption'))}
-function craftRows(){
-  return items.filter(i=>P.orbs?.[i.templateId]).map(i=>{
-    const def=P.items[i.templateId]||{};
-    const direct=def.consumable?.immediateEffects?.length>0;
-    const ids=E.craftTargets?.[i.id];
-    const targets=Array.isArray(ids)&&!direct?ids.map(id=>byId[id]).filter(Boolean):[];
-    const detail=direct?'Use from stash':!Array.isArray(ids)?'Targets unavailable':ids.length+' legal target'+(ids.length===1?'':'s');
-    return {i,def,direct,targets,detail,missing:!direct&&ids?.length>targets.length};
-  });
-}
+function craftRows(){return window.POTCBench.currencies({pack:P,equipment:E});}
 function crafting(){
   const currency=craftRows(),unid=items.filter(i=>i.unidentified&&gear(i));
-  return `<section><h2>Currency &amp; legal targets</h2>
+  return `${window.POTCBench.render({pack:P,summary:S,equipment:E,tree:T})}<section><h2>Currency &amp; legal targets</h2>
     <p class="muted">Targets come from your latest snapshot. Import again after crafting.</p>
     ${cardIndex.fullPool?'':'<p class="notice">This game version supplies affixes for items you’ve seen. A full list of possible crafting rolls is unavailable.</p>'}
     <div class="grid">${currency.map(({i,def,detail})=>metric(def.name||i.templateId,i.stackCount||1,detail)).join('')||'No currency found.'}</div></section>
@@ -266,9 +289,122 @@ function progressionInfo(){
   </section>`;
 }
 function home(){let rr=gearRows(), pp=paths().filter(p=>!p.conditional&&!p.e.warns.length);let unid=items.filter(i=>i.unidentified&&gear(i)); const missing=items.some(i=>!P.items[i.templateId]||affixes(i).some(a=>!A[a.id]));return `${missing?'<p class="notice">Some item or affix definitions are missing. Import a fresh character snapshot before comparing gear.</p>':''}${priorities()}<div class="split"><section><h2>Gear priorities</h2><p class="notice">${unid.length?'Identify '+unid.length+' items to compare their modifiers.':missing?'Check the available item details in Gear.':'All equipment in this snapshot is identified.'}</p>${rr.filter(r=>!r.i.unidentified&&!r.req.length&&!r.e.warns.length).slice(0,4).map(r=>`<div class="item">${h(itemName(r.i))} · ${h(slotname(r.s))} ${scoreText(r.e)}<div class="muted">${h(change(r.e))}</div></div>`).join('')||'<p>No fully identified unequipped gear can be ranked from this snapshot.</p>'}<button data-tab="Gear">Review equipment</button></section><section><h2>Suggested next passive paths</h2><p class="muted">Weighted heuristic; ${h(T.availablePoints)} points available.</p>${pp.slice(0,5).map(r=>`<div class="item"><strong>${h(r.n.displayName)}</strong> · ${r.p.length} pt · ${scoreText({score:r.e.score/r.p.length})}<div>${h(change(r.e))}</div><div class="path">${r.p.map(i=>h(N[i].displayName)).join(' → ')}</div></div>`).join('')}<button data-tab="Passives">Explore paths</button></section></div>${progressionInfo()}<section><h2>Actual Twitch integrations</h2><div class="grid">${Object.entries(S.charges||{}).map(([k,v])=>metric(v.label,`${v.count} / ${v.cap}`,v.command)).join('')}</div><details><summary>Media durations &amp; refund chances</summary>${Object.entries(S.mediaTypes||{}).map(([k,v])=>`<div class="item">${h(k)} · ${v.durationMs==null?'no duration shown':fmt(v.durationMs/1000)+' s'} · refund ${fmt(num(v.refundChanceBps)/100)}%</div>`).join('')}</details></section>`}
-function render(){ $('overview').innerHTML=overview();$('nav').innerHTML=tabs.map(t=>`<button data-tab="${t}" class="${t===tab?'active':''}">${t}</button>`).join('');let content=tab==='Overview'?home():tab==='Gear'?gearPage():tab==='Passives'?passivePage():tab==='Crafting'?crafting():tab==='Timeouts'?timePage():database();$('content').innerHTML=content;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;search='';dbPage=0;render()});document.querySelectorAll('[data-weight]').forEach(b=>{b.oninput=()=>{$('w'+b.dataset.weight).textContent=b.value;weights[+b.dataset.weight]=+b.value};b.onchange=render});if($('search'))$('search').onchange=e=>{search=e.target.value;dbPage=0;render()};
+function render(){ $('overview').innerHTML=overview()+(sessionRecap ? window.POTCSession?.render(sessionRecap,P)||'' : '');$('nav').innerHTML=tabs.map(t=>`<button data-tab="${t}" class="${t===tab?'active':''}">${t}</button>`).join('');let content=tab==='Overview'?home():tab==='Gear'?gearPage():tab==='Passives'?passivePage():tab==='Crafting'?crafting():tab==='Timeouts'?timePage():database();$('content').innerHTML=content;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;search='';dbPage=0;render()});document.querySelectorAll('[data-weight]').forEach(b=>{b.oninput=()=>{$('w'+b.dataset.weight).textContent=b.value;weights[+b.dataset.weight]=+b.value};b.onchange=render});if($('search'))$('search').onchange=e=>{search=e.target.value;dbPage=0;render()};
 if($('db-prev'))$('db-prev').onclick=()=>{dbPage--;render()};
 if($('db-next'))$('db-next').onclick=()=>{dbPage++;render()};if($('dbtype'))$('dbtype').onchange=e=>{dbType=e.target.value;search='';dbPage=0;render()};if($('depth'))$('depth').onchange=e=>{depth=+e.target.value;render()};if($('duration'))$('duration').onchange=e=>{duration=clamp(num(e.target.value),1,604800);render()};if($('pen'))$('pen').onchange=e=>{pen=clamp(num(e.target.value),0,100);render()}}
-const summaryKeys=['level','xp','skillPoints','respecPoints','gold','subscriptionTier','pools','maxLife','maxMana','banShield','chatLimits','charges','mediaTypes','unlocks','buffs','toxicity','_cards'];function cleanSummary(s){return Object.fromEntries(summaryKeys.filter(k=>k in s).map(k=>[k,s[k]]))}function parseFile(raw){if(raw.log?.entries){let get=(test)=>{for(let e of [...raw.log.entries].reverse()){let u;try{u=new URL(e.request.url)}catch{continue}if(u.origin!=='https://potc.quin69.tv'||!test(u.pathname)||e.response.status!==200)continue;let c=e.response.content;try{return JSON.parse(c.encoding==='base64'?new TextDecoder().decode(Uint8Array.from(atob(c.text),x=>x.charCodeAt(0))):c.text)}catch{}}};let pack=get(p=>p==='/api/v1/content')||get(p=>p.includes('/assets/player-pack-'));pack=pack?.content||pack;let summary=get(p=>p==='/api/v1/characters/current/summary'),equipment=get(p=>p==='/api/v1/characters/current/equipment'),tree=get(p=>p==='/api/v1/characters/current/skill-tree'),lootbox=get(p=>p==='/api/v1/characters/current/lootbox-tree');return {format:'potc-local-v1',name:'Imported character',capturedAt:raw.log.entries[0]?.startedDateTime||'HAR snapshot',pack,summary,equipment,tree,lootbox}}return raw}
-function validate(x){if(!x.pack?.tree?.nodes||!x.pack?.rules?.attributes?.scaling||!x.summary||!Array.isArray(x.equipment?.inventory?.tabs)||!x.equipment?.derived||!Array.isArray(x.equipment?.slots)||!x.equipment?.equipped||!Array.isArray(x.tree?.state?.allocatedNodeIds))throw Error('Missing character, equipment, tree or content data. Export a HAR with response content after refreshing POTC.');return {format:'potc-local-v1',name:String(x.name||'Imported character'),capturedAt:x.capturedAt||new Date().toISOString(),pack:x.pack,summary:cleanSummary(x.summary),equipment:x.equipment,tree:x.tree,lootbox:x.lootbox||{}}}
-$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{let x=validate(parseFile(JSON.parse(await e.target.files[0].text())));D=x;tab='Overview';$('status').textContent='Character imported · '+String(x.pack.version||'unknown game version');init()}catch(err){$('status').textContent='Import failed: '+err.message}e.target.value=''};$('save').onclick=()=>{let blob=new Blob([JSON.stringify(D)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='POTC-character-snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};function welcome(){D=cardIndex=null;P=S=E=T=L=A=N=items=byId=baseStats=null;window.communityPack=null;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:null}));$('save').disabled=true;$('reset').disabled=true;$('overview').innerHTML='<section><h2>Start with your own character</h2><p>The passive tree is available without a character. To analyze your own equipment and passives, import a local companion JSON or a sanitized HAR with game responses.</p><p><a href="companion/README.txt">Companion setup</a> · <a href="README.md">Project documentation</a></p><p class="notice">The planner is an experimental, unofficial tool. Scores are estimates, and special interactions are not fully modeled. Your imported character is never included in community reports.</p></section>';$('nav').textContent='';$('content').textContent='';} $('reset').onclick=()=>{welcome();$('status').textContent='Character cleared'};welcome();
+const summaryKeys=['level','xp','skillPoints','respecPoints','gold','subscriptionTier','pools','maxLife','maxMana','banShield','chatLimits','charges','mediaTypes','unlocks','buffs','toxicity','_cards'];
+function cleanSummary(s){return Object.fromEntries(summaryKeys.filter(k=>k in s).map(k=>[k,s[k]]))}
+const equipmentKeys=['equipped','inventory','combinator','lootPile','lootWaiting','slots','craftTargets','derived','level','inactive','duels','_cards'];
+const gearAction=/^equipment\/(?:place|equip|unequip|craft\/(?:apply|use|pick-up|salvage|open-pile-lootbox|combinator\/(?:place|take|combine)))$/;
+function parseFile(raw) {
+  if(!Array.isArray(raw?.log?.entries))return raw;
+  // Read only the relevant successful response bodies. Never replay a request.
+  const base='/api/v1/characters/current/';
+  const records=[];
+  for (const e of raw.log.entries) {
+    if(e?.response?.status!==200 || !e.response.content?.text)continue;
+    let u;
+    try { u=new URL(e.request.url); } catch { continue; }
+    if(u.origin!=='https://potc.quin69.tv')continue;
+    const path=u.pathname;
+    const type=path.startsWith(base)?path.slice(base.length):'';
+    const source=path==='/api/v1/content'||/^\/assets\/player-pack-[\w-]+\.json$/.test(path);
+    if(!source&&!['summary','equipment','skill-tree','lootbox-tree','hideout/gamble'].includes(type)&&!gearAction.test(type))continue;
+    records.push({path,type,source,content:e.response.content,time:Date.parse(e.startedDateTime)});
+  }
+  if(records.every(r=>Number.isFinite(r.time)))records.sort((a,b)=>a.time-b.time);
+  let pack,summary,equipment,tree,lootbox,latest,character,version,seq=-1;
+  const recap=window.POTCSession?.create();
+  for(const {type,path,source,content,time} of records) {
+    let data;
+    try {
+      const text=content.encoding==='base64' ?
+        new TextDecoder().decode(Uint8Array.from(atob(content.text),x=>x.charCodeAt(0))) : content.text;
+      data=JSON.parse(text);
+    } catch { continue; }
+    if(!data||typeof data!=='object'||data.success===false||data.error)continue;
+    if(source) {
+      const def=data.content||data;
+      if(!def.tree?.nodes || !def.rules?.attributes?.scaling)continue;
+      if(pack && def.version===version && path!=='/api/v1/content')continue;
+      pack=def;version=def.version;continue;
+    }
+    if(type==='summary') {
+      if(!Number.isFinite(data.level))continue;
+      if(character!=null && data.id!=null && character!==data.id)throw Error('Multiple characters in this recording. Export one character at a time.');
+      character=data.id??character;
+      summary=cleanSummary(data);
+    } else if(type==='skill-tree') {
+      if(!Array.isArray(data.state?.allocatedNodeIds))continue;
+      tree=data;
+    } else if(type==='lootbox-tree') {
+      if(!data.state)continue;
+      lootbox=data;recap?.record(path,data);
+    } else if(type==='hideout/gamble'){
+      recap?.record(path,data);
+      continue;
+    } else {
+      if(!Array.isArray(data.inventory?.tabs)||!data.equipped||!data.derived)continue;
+      const full=type==='equipment';
+      if(full && !Array.isArray(data.slots))continue;
+      if(!full && Number.isSafeInteger(data.seq) && data.seq<=seq)continue;
+      if(!full && Number.isSafeInteger(data.seq))seq=data.seq;
+      recap?.record(path,data);
+      // A placement can refresh inventory while omitting slots and crafting targets.
+      // Take each returned field as a complete replacement. Empty arrays are clears.
+      const fields=Object.fromEntries(equipmentKeys.filter(k=>Object.hasOwn(data,k)).map(k=>[k,data[k]]));
+      if(full)equipment=fields;
+      else if(equipment || Array.isArray(data.slots))equipment={...equipment,...fields};
+      else continue;
+      if(Array.isArray(data.tree?.state?.allocatedNodeIds))tree=data.tree;
+    }
+    if(Number.isFinite(time))latest=time;
+  }
+  return {format:'potc-local-v1',name:'Imported character',capturedAt:latest==null?'HAR snapshot':new Date(latest).toISOString(),
+    pack,summary,equipment,tree,lootbox,sessionRecap:recap?.summary()};
+}
+function validate(x){if(!x.pack?.tree?.nodes||!x.pack?.rules?.attributes?.scaling||!x.summary||!Array.isArray(x.equipment?.inventory?.tabs)||!x.equipment?.derived||!Array.isArray(x.equipment?.slots)||!x.equipment?.equipped||!Array.isArray(x.tree?.state?.allocatedNodeIds))throw Error('Missing character, equipment, tree or content data. Export a HAR with response content after refreshing POTC.');return {format:'potc-local-v1',name:String(x.name||'Imported character'),capturedAt:typeof x.capturedAt==='string'?x.capturedAt:null,pack:x.pack,summary:cleanSummary(x.summary),equipment:x.equipment,tree:x.tree,lootbox:x.lootbox||{}}}
+let sessionRecap=null, importSerial=0, compareSerial=0;
+function clearComparison(){
+  ++compareSerial;
+  const panel=$('snapshot-diff');
+  if(panel){panel.textContent='';panel.hidden=true;}
+  if($('compare-file'))$('compare-file').value='';
+  if($('compare-loadout'))$('compare-loadout').disabled=!D;
+}
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const id=++importSerial;
+  e.target.value='';
+  try {
+    const raw=JSON.parse(await file.text());
+    const input=parseFile(raw);
+    if(id!==importSerial)return;
+    const x=validate(input);
+    D=x;tab='Overview';sessionRecap=Array.isArray(raw?.log?.entries)?input.sessionRecap:null;
+    clearComparison();
+    $('status').textContent='Character imported · '+String(x.pack.version||'unknown game version');
+    init();
+  } catch(err) {
+    if(id===importSerial)$('status').textContent='Import failed. '+err.message;
+  }
+};
+$('compare-loadout').onclick=()=>$('compare-file').click();
+$('compare-file').onchange=async e=>{
+  const file=e.target.files[0];if(!file||!D)return;
+  const id=++compareSerial;
+  e.target.value='';
+  try {
+    const other=validate(parseFile(JSON.parse(await file.text())));
+    if(id!==compareSerial||!D)return;
+    const panel=$('snapshot-diff');
+    window.POTCLoadout.render(panel,{...D,pack:P},{...other,pack:characterCatalog(other).pack},clearComparison);
+    panel.hidden=false;panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'});
+    $('status').textContent='Snapshot compared. Your active build is unchanged.';
+  } catch(err) {
+    if(id===compareSerial){clearComparison();$('status').textContent='Comparison failed. '+err.message;}
+  }
+};
+$('save').onclick=()=>{let blob=new Blob([JSON.stringify(D)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='POTC-character-snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function welcome(){++importSerial;D=cardIndex=sessionRecap=null;clearComparison();P=S=E=T=L=A=N=items=byId=baseStats=null;window.communityPack=null;window.dispatchEvent(new Event('community-pack'));window.dispatchEvent(new CustomEvent('potc-character-change',{detail:null}));$('save').disabled=true;$('reset').disabled=true;$('overview').innerHTML='<section><h2>Start with your own character</h2><p>The passive tree is available without a character. To analyze your own equipment and passives, import a local companion JSON or a sanitized HAR with game responses.</p><p><a href="companion/README.txt">Companion setup</a> · <a href="README.md">Project documentation</a></p><p class="notice">The planner is an experimental, unofficial tool. Scores are estimates, and special interactions are not fully modeled. Your imported character is never included in community reports.</p></section>';$('nav').textContent='';$('content').textContent='';} $('reset').onclick=()=>{welcome();$('status').textContent='Character cleared'};welcome();

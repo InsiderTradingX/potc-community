@@ -1,0 +1,12 @@
+#character-view .bench-view, #character-view .bench-targets { overflow-wrap: anywhere; }
+.bench-view h2 { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.bench-view .pill { font-weight:500; }
+.bench-view ul { padding-left:19px; }
+.bench-view li + li { margin-top:6px; }
+.bench-view p:last-child { margin-bottom:0; }
+.bench-targets summary { font-size:16px; font-weight:600; }
+.bench-target { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); gap:4px 16px; border-top:1px solid var(--line); padding:9px 0; }
+.bench-target b { font-weight:600; }
+.bench-target small { color:var(--gold); white-space:nowrap; }
+.bench-target span { color:#c5ccce; }
+@media (max-width:620px) { .bench-target { grid-template-columns:minmax(0,1fr); } }

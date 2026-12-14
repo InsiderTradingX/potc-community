@@ -2,7 +2,14 @@
 
 [**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
 
-An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.5 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.5.1 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+
+## Character updates · 0.5.1
+
+- [Open Character](https://insidertradingx.github.io/potc-community/#character), import a character, then choose **Compare snapshot** and select a second file. Dated snapshots appear in chronological order. Compare equipped items, stat changes, passive choices, Lootbox progress, unlocks and currency totals. The comparison leaves your active plan and private export unchanged.
+- **Gear** shows each item's defence total with its base, local bonuses and rounding. Global bonuses stay separate.
+- **Crafting** groups stacks by currency, lists available crafts by target item and shows Combinator Bench inputs, output and matching equipment when unlocked. Equipped pieces are flagged separately.
+- Importing a local HAR now applies recorded inventory changes after the last equipment refresh. **Session recap** summarizes recorded actions and Lootbox rewards. Missing responses can leave an incomplete history. A fresh companion JSON is the simplest way to check the current character.
 
 ## Game update · 2.5.80
 
