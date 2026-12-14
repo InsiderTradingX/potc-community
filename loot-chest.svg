@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 96" width="144" height="96" fill="none" stroke-linejoin="round">
+  <title>Lootbox Tree treasure chest</title>
+  <defs>
+    <linearGradient id="lid" x2="0" y2="1">
+      <stop stop-color="#640618"/><stop offset=".13" stop-color="#d61731"/>
+      <stop offset=".32" stop-color="#ff4541"/><stop offset=".53" stop-color="#bb0921"/>
+      <stop offset=".87" stop-color="#790920"/><stop offset="1" stop-color="#450916"/>
+    </linearGradient>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="#310411"/><stop offset=".28" stop-color="#950c20"/>
+      <stop offset=".73" stop-color="#cf1520"/><stop offset="1" stop-color="#580818"/>
+    </linearGradient>
+    <linearGradient id="arch" x2="0" y2="1">
+      <stop stop-color="#ffd671"/><stop offset=".1" stop-color="#be7629"/>
+      <stop offset=".3" stop-color="#fff8ba"/><stop offset=".51" stop-color="#efb753"/>
+      <stop offset=".82" stop-color="#ac6020"/><stop offset="1" stop-color="#ffe491"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".28" y2="1">
+      <stop stop-color="#fff8bf"/><stop offset=".4" stop-color="#e8a337"/>
+      <stop offset=".63" stop-color="#ffdc79"/><stop offset="1" stop-color="#aa581b"/>
+    </linearGradient>
+    <linearGradient id="rail">
+      <stop stop-color="#c07a22"/><stop offset=".13" stop-color="#fff0a1"/>
+      <stop offset=".34" stop-color="#daa045"/><stop offset=".6" stop-color="#fff5a5"/>
+      <stop offset=".89" stop-color="#df9931"/><stop offset="1" stop-color="#ffd976"/>
+    </linearGradient>
+    <g id="rivet">
+      <circle r="2.5" fill="#8c4915"/><circle cy="-.7" r="1.55" fill="#fff4ab"/>
+    </g>
+    <g id="side">
+      <path d="M8 50h10v32H8zm28 0h10v32H36z" fill="url(#gold)" stroke="#72370e" stroke-width="2"/>
+      <path d="M9 54v24m28-24v24" stroke="#ffe78f" stroke-width="2"/>
+      <path d="M4 42Q4 12 19 4h12Q17 17 17 42zm32 0q0-26 7-38h11q-7 13-7 38z"
+            fill="url(#arch)" stroke="#884218" stroke-width="2"/>
+      <path d="M6 40Q6 13 20 5h9M38 40q0-26 6-35h9" stroke="#ffefaa" stroke-width="2"/>
+      <use xlink:href="#rivet" x="11" y="32"/><use xlink:href="#rivet" x="41.5" y="32"/>
+      <use xlink:href="#rivet" x="13" y="73"/><use xlink:href="#rivet" x="41" y="73"/>
+      <path d="M5 76h15l5 6v8H5z" fill="url(#gold)" stroke="#7c3c11" stroke-width="2"/>
+      <path d="M7 88V78h12l3 3" stroke="#ffe99c" stroke-width="2"/>
+      <path d="M8 37h10l5 8-5 9H8l-5-9z" fill="url(#gold)" stroke="#793610" stroke-width="2"/>
+      <path d="m13 39 6 6-6 6-6-6z" fill="#960422" stroke="#ffec98" stroke-width="1.6"/>
+      <path d="m13 40 4 5H9z" fill="#ff6156"/>
+      <use xlink:href="#rivet" x="41" y="45"/>
+    </g>
+  </defs>
+  <path d="M3 41Q3 12 19 3h106q16 9 16 38v10h-3v25h2v15H4V76h2V51H3z"
+        fill="#451e0b" stroke="#210e09" stroke-width="4"/>
+  <path d="M9 42Q9 16 22 5h100q13 11 13 37z" fill="url(#lid)"/>
+  <path d="M20 6h104" stroke="#ffb756" stroke-width="2"/>
+  <path d="M16 13h112M11 24h122M9 35h126" stroke="#53051c" stroke-width="1.9" opacity=".65"/>
+  <path d="M16 15h112M11 26h122M9 37h126" stroke="#ff8953" opacity=".51"/>
+  <path d="M10 48h124v36H10z" fill="url(#case)"/>
+  <path d="M12 65h120" stroke="#5c0816" stroke-width="2"/>
+  <path d="M12 67h120" stroke="#ff6445"/>
+  <path d="M6 81h132v9H6zM3 39h138v12H3z" fill="url(#rail)" stroke="#65300d" stroke-width="2"/>
+  <path d="M4 41h136M8 82h128" stroke="#fff4ab" stroke-width="2"/>
+  <path d="M5 49h134M7 89h130" stroke="#ad5f14" stroke-width="2"/>
+  <use xlink:href="#side"/><use xlink:href="#side" transform="translate(144) scale(-1 1)"/>
+  <path d="m72 29 18 10v20l-6 6-12 8-12-8-6-6V39z" fill="#502105" stroke="#451705" stroke-width="3"/>
+  <path d="m72 28 17 10v19l-5 6-12 7-12-7-5-6V38z" fill="url(#gold)" stroke="#ffe795" stroke-width="2"/>
+  <path d="m72 33 12 7v15l-3 5-9 5-9-5-3-5V40z" fill="url(#arch)" stroke="#9c5616" stroke-width="2"/>
+  <path d="M69 50a6 6 0 1 1 6 0l2.5 9h-11z" fill="#290d0b" stroke="#ffed9a" stroke-width="1.6"/>
+</svg>

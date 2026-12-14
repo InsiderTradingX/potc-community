@@ -1,8 +1,20 @@
 # Path of Twitch Building
 
-[**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [**Game Wiki**](https://insidertradingx.github.io/potc-community/#wiki) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
+[**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [**Lootbox tree**](https://insidertradingx.github.io/potc-community/#loot) · [**Game Wiki**](https://insidertradingx.github.io/potc-community/#wiki) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
 
-An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.6.0 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.7.0 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+
+## Lootbox tree · 0.7.0
+
+[Open the Lootbox tree](https://insidertradingx.github.io/potc-community/#loot) to explore all 88 nodes in game version 2.5.80. The Sapling is free. The 16 choice nodes offer 66 options.
+
+1. **Full tree** gives you 28 points to experiment with. **Fresh tree** starts with no points. **Import character** uses the Lootbox progress in a compatible snapshot. Your passive tree and Lootbox plans use separate budgets.
+2. Set **Boxes opened** and check completed **Goals**. Stage 1 starts when the Hideout tree is built. Stages 2–5 start at 10, 30, 75 and 150 boxes. Every goal awards one point. The last box goal takes 250 boxes.
+3. Search names or effects, or choose a branch under the map. Scroll or pinch to zoom, drag to move, and use **Fit tree** to return. Hover nodes and their small option circles to read the effects. Click or tap to inspect a route. Choose one effect for every choice along the route, then select **Allocate route**.
+4. Ctrl-click or ⌘-click allocates a ready route. Right-click refunds a node and any passives it disconnects. You can change choices for free and undo changes. **Reset points** keeps your goals. **Effects** lists modifiers, their sources and conflicts. The planner does not simulate final drop rates.
+5. **My loot builds** keeps up to 20 named plans in this browser. Compare saved plans, or export and open JSON files. **Share build** copies a link containing the plan only. Anyone with the link can see your box count, goals and choices. Character identity, gear and save names stay out of the link.
+
+Run `python3 tests/browser-loot.py` with Playwright and Chromium for desktop and mobile checks. Link format v1 depends on the ordering of nodes, choices and goals in the verified game data. Preserve that order or version the codec when updating the reference.
 
 ## Game Wiki · 0.6.0
 

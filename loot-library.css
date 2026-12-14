@@ -1,0 +1,38 @@
+/* Reuse the passive build dialog frame and controls from build-library.css. */
+#loot-library {width:min(630px, calc(100vw - 24px));overflow-wrap:anywhere}
+#loot-library .bl-heading {position:sticky;top:0;z-index:1;align-items:center}
+#loot-library #loot-build-close {flex:none}
+#loot-library .bl-heading p,#loot-library .ll-files+p {margin:0;font-size:13px}
+#loot-library .bl-nameform input {font-size:16px}
+#loot-library button:disabled {opacity:.5;cursor:default}
+#loot-library .ll-files {margin:14px 0 8px;gap:8px}
+#loot-library .ll-files button {font-size:13px}
+#loot-library .ll-saved {margin:0;padding:16px 0 4px;background:none;border:0;border-radius:0}
+#loot-library .ll-saved h3 {display:flex;justify-content:space-between;gap:10px;margin:0;font:600 15px/1.4 system-ui;color:#eee9db}
+#loot-library .ll-saved h3 span {font:500 13px/1.5 system-ui;color:#c8b588}
+#loot-library .ll-row,#loot-library .bl-status {scroll-margin-block:108px 12px}
+#loot-library .ll-row button[aria-expanded=true] {color:#efd49a;border-color:#b39a62;background:#30291d}
+#loot-library .ll-confirm {scroll-margin-block:120px 10px;padding:10px 12px;margin:10px 0 2px;border:1px solid #705d3e;background:#28241d;border-radius:6px;color:#ffebc0}
+#loot-library .ll-confirm p {margin:0 0 10px}
+#loot-library .ll-confirm .bl-actions {gap:8px}
+#loot-library .ll-error {color:#ffb5ac}
+#loot-library .ll-compare h4 {color:#efd49a}
+#loot-library .ll-compare p {font-size:13px;margin:2px 0}
+#loot-library .ll-compare details,#loot-library .ll-compare .ll-same {border-top:1px solid #34423e;margin:10px 0 0;padding-top:8px}
+#loot-library .ll-compare ul {margin:6px 0 0;padding-left:20px}
+#loot-library .ll-compare li {margin:5px 0}
+#loot-library .ll-compare li span {display:block;color:#c1bcff;font-size:13px}
+#loot-library .ll-compare li .ll-from {color:#b9c1c1}
+@media (max-width:530px) {
+  #loot-library .bl-heading {padding:14px}
+  #loot-library .bl-body {padding-inline:14px}
+  #loot-library .ll-row {flex-direction:column;align-items:stretch;gap:9px;padding-block:12px 6px}
+  #loot-library .ll-row .bl-actions {justify-content:flex-start;gap:7px}
+  #loot-library .ll-row button {min-height:38px;padding-inline:12px;font-size:13px}
+  #loot-library .bl-nameform .bl-primary {align-self:stretch}
+  #loot-library .ll-row,#loot-library .bl-status {scroll-margin-block-start:124px}
+}
+@media (max-height:470px) {
+  #loot-library .bl-heading {position:static}
+  #loot-library .ll-row,#loot-library .bl-status {scroll-margin-block-start:10px}
+}

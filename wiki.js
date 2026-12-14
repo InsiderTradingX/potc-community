@@ -276,6 +276,8 @@
     const note=snapshotNote(r,id);
     if(note)left.append(note);
     if(r.locations)left.append(treeLink(r,id));
+    if(r.category==='Lootbox')left.append(a('#loot/'+r.id.slice(5),'wk-cta','Show on Lootbox tree'));
+    if(r.id==='guide-lootbox')left.append(a('#loot','wk-cta','Plan a Lootbox build'));
     if(r.commands?.length){
       left.append(el('h3','',r.badge==='Stash → Charge'?'Spend the Charge in Twitch chat':'Type in Twitch chat'));
       for(const c of r.commands)left.append(commandBox(c));

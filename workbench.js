@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const byId = id => document.getElementById(id);
-  const views = ['tree','character','wiki','community'];
+  const views = ['tree','loot','character','wiki','community'];
   const mountPoint = byId('visual-tree');
   let control = null;
   let usingCharacter = false;
@@ -13,13 +13,15 @@
   function drawView() {
     const hash = location.hash.slice(1);
     // Plan fragments select the tree, even when loaded from another workspace.
-    activeView = hash.startsWith('wiki/') ? 'wiki' : views.includes(hash) ? hash : 'tree';
+    activeView = /^loot[=/]/.test(hash) ? 'loot' : hash.startsWith('wiki/') ? 'wiki' : views.includes(hash) ? hash : 'tree';
     for (const name of views) byId(name+'-view').hidden = name !== activeView;
     document.querySelectorAll('.site-tabs [data-view]').forEach(a => {
       if (a.dataset.view === activeView) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     });
-    const titles = {tree:'Passive tree planner',character:'Character analysis',wiki:'Game Wiki',community:'Community observations'};
+    byId('my-builds').hidden = activeView === 'loot';
+    byId('lt-library').hidden = activeView !== 'loot';
+    const titles = {loot:'Lootbox tree planner',tree:'Passive tree planner',character:'Character analysis',wiki:'Game Wiki',community:'Community observations'};
     document.title = titles[activeView]+' · Path of Twitch Building';
   }
   function showTree() {

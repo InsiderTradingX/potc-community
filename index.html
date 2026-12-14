@@ -5,17 +5,19 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101317">
-  <meta name="description" content="Plan a Path of Twitch Chat passive tree, explore routes and compare passive modifiers before spending points in the game. Look up Twitch commands, item instructions and Hideout upgrades in the Game Wiki.">
+  <meta name="description" content="Plan Path of Twitch Chat passive and Lootbox trees, explore routes and compare passive modifiers before spending points in the game. Look up Twitch commands, item instructions and Hideout upgrades in the Game Wiki.">
   <title>Path of Twitch Building · Passive tree planner</title>
   <link rel="icon" type="image/svg+xml" href="compass.svg">
-  <link rel="stylesheet" href="character.css?v=0.6.0">
-  <link rel="stylesheet" href="shell.css?v=0.6.0">
-  <link rel="stylesheet" href="tree.css?v=0.6.0">
-  <link rel="stylesheet" href="build-library.css?v=0.6.0">
-  <link rel="stylesheet" href="bench.css?v=0.6.0">
-  <link rel="stylesheet" href="loadout.css?v=0.6.0">
-  <link rel="stylesheet" href="wiki.css?v=0.6.0">
-  <link rel="stylesheet" href="lootbox.css?v=0.6.0">
+  <link rel="stylesheet" href="character.css?v=0.7.0">
+  <link rel="stylesheet" href="shell.css?v=0.7.0">
+  <link rel="stylesheet" href="tree.css?v=0.7.0">
+  <link rel="stylesheet" href="build-library.css?v=0.7.0">
+  <link rel="stylesheet" href="bench.css?v=0.7.0">
+  <link rel="stylesheet" href="loadout.css?v=0.7.0">
+  <link rel="stylesheet" href="wiki.css?v=0.7.0">
+  <link rel="stylesheet" href="lootbox.css?v=0.7.0">
+  <link rel="stylesheet" href="loot-library.css?v=0.7.0">
+  <link rel="stylesheet" href="loot-planner.css?v=0.7.0">
 </head>
 <body>
   <a class="skiplink" href="#main-content">Skip to planner</a>
@@ -23,16 +25,18 @@
     <div class="site-header-inner">
       <a class="site-brand" href="#tree" aria-label="Path of Twitch Building home">
         <img src="compass.svg" width="39" height="39" alt="">
-        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.6.0</span></span>
+        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.7.0</span></span>
       </a>
       <nav class="site-tabs" aria-label="Workspace">
         <a href="#tree" data-view="tree" aria-current="page">Passive tree</a>
+        <a href="#loot" data-view="loot">Lootbox tree</a>
         <a href="#character" data-view="character">Character</a>
         <a href="#wiki" data-view="wiki">Game Wiki</a>
         <a href="#community" data-view="community">Community</a>
       </nav>
       <div class="site-actions">
         <button type="button" id="my-builds" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h14v17l-7-4-7 4z"/></svg> My builds</button>
+        <button type="button" id="lt-library" aria-haspopup="dialog" hidden>My loot builds</button>
         <button type="button" id="import" title="Import a local companion JSON or sanitized HAR">Import character</button>
         <input type="file" id="file" accept=".har,.json" hidden>
       </div>
@@ -41,6 +45,73 @@
   <div class="global-status" role="status" id="status"></div>
   <main id="main-content" tabindex="-1">
     <div id="tree-view"><div id="visual-tree"><p class="tree-loading" role="status">Loading the passive tree…</p></div></div>
+    <div id="loot-view" hidden>
+      <div class="lt-frame">
+        <div class="lt-mast">
+          <div>
+            <div class="lt-kicker">Path of Twitch Chat · Build planner</div>
+            <h1>Lootbox tree</h1>
+          </div>
+          <div class="lt-progress">
+            <div class="lt-balance"><strong id="lt-left"></strong> points available <span id="lt-totals"></span></div>
+            <div id="lt-next"></div>
+            <div class="lt-track"><div id="lt-meter"></div></div>
+          </div>
+          <div class="lt-actions">
+            <a href="#wiki/guide-lootbox">Tree guide</a>
+            <button type="button" id="lt-share" title="Copy a link with just the goals, boxes, nodes and choices">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3"/></svg> Share build
+            </button>
+          </div>
+        </div>
+        <div class="lt-toolbar">
+          <label>Plan <select id="lt-setup">
+            <option value="full">Full tree · 28 pts</option><option value="fresh">Fresh tree</option>
+            <option value="character" id="lt-imported" hidden>From character</option>
+            <option value="custom" disabled>Custom progress</option>
+          </select></label>
+          <label>Boxes opened <input id="lt-boxes" type="number" min="0" max="999999999" step="1" inputmode="numeric"></label>
+          <label><span class="lt-sr">Growth stage</span><select id="lt-stage" title="Change the box count to reach a stage"></select></label>
+          <div class="lt-history">
+            <button type="button" id="lt-undo" title="Undo (Ctrl + Z)">↶ Undo</button>
+            <button type="button" id="lt-redo" title="Redo (Ctrl + Shift + Z)">↷ Redo</button>
+            <button type="button" id="lt-reset">Reset points</button>
+          </div>
+        </div>
+        <div id="lt-status" role="status"></div>
+        <input readonly id="lt-url" aria-label="Loot build link" hidden>
+        <div class="lt-body">
+          <div class="lt-leftpane">
+            <div id="lt-field">
+              <svg id="lt-map" tabindex="0" role="group" aria-label="Lootbox Tree. Use arrows to move, plus or minus to zoom and Home to fit. Search by name or effect to inspect a passive."></svg>
+              <div class="lt-find">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" id="lt-search" placeholder="Search nodes, effects or choices…" autocomplete="off" aria-label="Search Lootbox Tree" aria-controls="lt-results">
+                <div id="lt-results" hidden></div>
+              </div>
+              <div class="lt-tools">
+                <button type="button" id="lt-in" aria-label="Zoom in" title="Zoom in">+</button>
+                <button type="button" id="lt-out" aria-label="Zoom out" title="Zoom out">−</button>
+                <button type="button" id="lt-fit" aria-label="Fit tree" title="Fit tree">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+                </button>
+              </div>
+              <div class="lt-help">Click to inspect · Ctrl + click to allocate · Right-click to refund</div>
+              <div class="potc-tree lt-tooltips"><div id="lt-tip" class="pt-hovercard" role="tooltip" hidden></div></div>
+            </div>
+            <div id="lt-legend" aria-label="Zoom to a branch"></div>
+          </div>
+          <div class="lt-sidebar">
+            <div class="lt-tabs" role="group" aria-label="Tree details">
+              <button id="lt-inspect" type="button">Inspect</button>
+              <button id="lt-goals" type="button">Goals</button>
+              <button id="lt-effects" type="button">Effects</button>
+            </div>
+            <div id="lt-panel" tabindex="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="secondary-view" id="character-view" hidden>
       <div class="view-lead"><div class="view-kicker">CHARACTER WORKSPACE</div><h1>Character analysis</h1><p>Import your character to inspect equipment, recommended passives, crafting targets and defenses, or browse the Lootbox Tree below.</p></div>
       <div class="character-tools">
@@ -48,6 +119,7 @@
         <button type="button" id="compare-loadout" disabled title="Compare this character with another local snapshot or HAR">Compare snapshot</button>
         <input type="file" id="compare-file" accept=".har,.json" hidden>
         <button type="button" id="save" disabled>Export private snapshot</button><button type="button" id="reset" disabled>Clear character</button>
+        <a href="#loot">Plan Lootbox tree</a>
         <a href="downloads/POTC_Companion_Chrome_v03.zip" download>Download Chrome companion</a>
         <a href="https://github.com/InsiderTradingX/potc-community#use-the-planner">Setup guide</a>
       </div>
@@ -133,31 +205,36 @@
     </dialog>
   </template>
   <noscript>This planner needs JavaScript to draw the tree and calculate paths. No login is required.</noscript>
-  <script src="tree-engine.js?v=0.6.0"></script>
-  <script src="duration.js?v=0.6.0"></script>
-  <script src="jewel-data.js?v=0.6.0"></script>
-  <script src="jewel.js?v=0.6.0"></script>
-  <script src="bench.js?v=0.6.0"></script>
-  <script src="loadout.js?v=0.6.0"></script>
-  <script src="session-recap.js?v=0.6.0"></script>
-  <script src="planner.js?v=0.6.0"></script>
-  <script src="tree-data.js?v=0.6.0"></script>
-  <script src="community.js?v=0.6.0"></script>
-  <script src="flag-effects.js?v=0.6.0"></script>
-  <script src="tree-ui.js?v=0.6.0"></script>
-  <script src="lootbox-data.js?v=0.6.0"></script>
-  <script src="lootbox.js?v=0.6.0"></script>
-  <script src="workbench.js?v=0.6.0"></script>
-  <script src="build-library.js?v=0.6.0"></script>
+  <script src="tree-engine.js?v=0.7.0"></script>
+  <script src="duration.js?v=0.7.0"></script>
+  <script src="jewel-data.js?v=0.7.0"></script>
+  <script src="jewel.js?v=0.7.0"></script>
+  <script src="bench.js?v=0.7.0"></script>
+  <script src="loadout.js?v=0.7.0"></script>
+  <script src="session-recap.js?v=0.7.0"></script>
+  <script src="planner.js?v=0.7.0"></script>
+  <script src="tree-data.js?v=0.7.0"></script>
+  <script src="community.js?v=0.7.0"></script>
+  <script src="flag-effects.js?v=0.7.0"></script>
+  <script src="tree-ui.js?v=0.7.0"></script>
+  <script src="lootbox-data.js?v=0.7.0"></script>
+  <script src="lootbox.js?v=0.7.0"></script>
+  <script src="workbench.js?v=0.7.0"></script>
+  <script src="build-library.js?v=0.7.0"></script>
   <script src="tips.js?v=1"></script>
-  <script src="wiki-terms.js?v=0.6.0"></script>
-  <script src="wiki-commands.js?v=0.6.0"></script>
-  <script src="wiki-items.js?v=0.6.0"></script>
-  <script src="wiki-buildings.js?v=0.6.0"></script>
-  <script src="wiki-gear-data.js?v=0.6.0"></script>
-  <script src="wiki-gear.js?v=0.6.0"></script>
-  <script src="wiki-guides.js?v=0.6.0"></script>
-  <script src="wiki-index.js?v=0.6.0"></script>
-  <script src="wiki.js?v=0.6.0"></script>
+  <script src="wiki-terms.js?v=0.7.0"></script>
+  <script src="wiki-commands.js?v=0.7.0"></script>
+  <script src="wiki-items.js?v=0.7.0"></script>
+  <script src="wiki-buildings.js?v=0.7.0"></script>
+  <script src="wiki-gear-data.js?v=0.7.0"></script>
+  <script src="wiki-gear.js?v=0.7.0"></script>
+  <script src="wiki-guides.js?v=0.7.0"></script>
+  <script src="wiki-index.js?v=0.7.0"></script>
+  <script src="wiki.js?v=0.7.0"></script>
+  <script src="loot-engine.js?v=0.7.0"></script>
+  <script src="loot-effects.js?v=0.7.0"></script>
+  <script src="loot-library.js?v=0.7.0"></script>
+  <script src="loot-map.js?v=0.7.0"></script>
+  <script src="loot-planner.js?v=0.7.0"></script>
 </body>
 </html>
