@@ -63,8 +63,8 @@ test('2.5.80 uses explicit context and dynamic conditional text on unique jewels
   const i={templateId:'new_jewel',explicitRolls:[0,1]};
   assert.deepEqual(card(p,i),{name:'Synthetic',lines:['20% increased Mana Regeneration Rate while you have no Charges',
     '4% reduced Mana Cost of Skills','A static rule.']});
-  const second={...p,version:'2.5.80+7324ea71c7'};
-  assert.deepEqual(card(second,i),card(p,i));
+  for(const version of ['2.5.80+7324ea71c7','2.5.81+94111d4f1a','2.5.82+f4fecd9f99'])
+    assert.deepEqual(card({...p,version},i),card(p,i));
   i.unidentified=true;
   assert.equal(card(p,i).name,'Cobalt Jewel');
   p.items.new_jewel.explicits[0].when={mana:'full'};

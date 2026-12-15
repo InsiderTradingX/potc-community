@@ -31,12 +31,12 @@ def fixture():
 
 
 class LootboxIndexTest(unittest.TestCase):
-    def test_shipped_index_matches_both_public_packs(self):
+    def test_shipped_index_preserves_verified_game_data(self):
         raw = (ROOT / 'lootbox-data.js').read_text(encoding='utf-8').split('\n', 1)[1].strip()
         prefix = 'globalThis.POTC_LOOTBOX_DATA='
         self.assertTrue(raw.startswith(prefix) and raw.endswith(';'))
         data = json.loads(raw[len(prefix):-1])
-        self.assertIn(data.pop('version'), {'2.5.80+eb92dfe34b', '2.5.80+7324ea71c7'})
+        self.assertEqual(data.pop('version'), '2.5.82+f4fecd9f99')
         nodes = data['nodes']
         self.assertEqual(len(nodes), 88)
         self.assertEqual(len({(n['placement']['x'], n['placement']['y']) for n in nodes}), 88)
@@ -48,7 +48,8 @@ class LootboxIndexTest(unittest.TestCase):
         self.assertEqual([m['boxes'] for m in data['milestones'] if 'boxes' in m],
                          [1, 5, 15, 40, 60, 90, 175, 250])
         # Independent digest of all original nodes and projected goals from
-        # player-pack-DRJrFh0s.json and player-pack-CCSaVCTd.json.
+        # player-pack-DRJrFh0s.json, player-pack-CCSaVCTd.json,
+        # player-pack-Cxy4IHmZ.json and player-pack-DlIn3Xp2.json.
         encoded = json.dumps(data, sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(hashlib.sha256(encoded).hexdigest(),
                          'f6ec8d7c441690b725717c9fd688ba508ba153d4c0265cdf231a4c0d1b05e2f1')

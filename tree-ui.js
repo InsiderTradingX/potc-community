@@ -96,7 +96,7 @@ function mount(root,opts={}){
       const b=dom('button',cls,title);b.type='button';b.setAttribute('aria-haspopup','dialog');
       on(b,'click',()=>dialog.showModal());return b;
     };
-    const patch=button('2.5.80 · What’s new','pt-patch-button',el.changes);
+    const patch=button('2.5.82 · What’s new','pt-patch-button',el.changes);
     kicker.append(patch);
     const byLevel=button('By level','pt-by-level',el.levels);
     el.budget.closest('label').after(byLevel);
@@ -315,6 +315,23 @@ function mount(root,opts={}){
       if(hint)b.append(dom('small','pt-jump-hint','Toward '+hint));
       const desc=other.name+(dir?', '+dir[2]:'')+(hint?', toward '+hint:'');b.title=desc;b.setAttribute('aria-label',desc);group.append(b);}links.append(group);bits.push(links,dom('hr'),dom('div','pt-kicker',bmode==='imported'?'Compared with imported tree':'Compared with fresh tree'));
     const count='+'+number(s.added.length)+' nodes · −'+number(s.removed.length)+' nodes';bits.push(dom('p','pt-dim',count+(s.granted?' · '+number(s.granted)+' bonus points':'')));
+    if(bmode==='imported'&&s.removed.length&&opts.refunds){
+      const {points,gold,price}=opts.refunds;
+      const natural=v=>Number.isSafeInteger(v)&&v>=0;
+      if(natural(points)){
+        const used=Math.min(points,s.removed.length),paid=s.removed.length-used;
+        const info=dom('div','pt-refund-estimate');
+        info.append(dom('h4','','Estimated refund cost'));
+        info.append(dom('p','pt-dim',used+' of '+points+' Refund Points used'+(paid?' · '+paid+' payable in Gold': ' · No Gold needed')));
+        if(paid&&natural(price)&&Number.isSafeInteger(paid*price)){
+          const cost=price*paid;
+          info.append(dom('p','pt-dim',number(paid)+' × '+number(price)+' Gold = '+number(cost)+' Gold'));
+          if(natural(gold))info.append(dom('p',cost>gold?'pt-shortfall':'pt-dim',number(gold)+' Gold held · '+number(Math.abs(gold-cost))+(cost>gold?' short':' left')));
+          info.append(dom('small','pt-tech','Uses the imported price for each paid refund. Check the next quote in game.'));
+        }else if(paid)info.append(dom('small','pt-tech','Check the price in game.'));
+        bits.push(info);
+      }
+    }
     if(s.changes?.length){bits.push(dom('h4','','Modifier changes'),list(s.changes.map(modLine),'pt-stats'));}else bits.push(dom('p','pt-dim','No numeric modifier changes.'));
     if(s.warnings?.length){const d=dom('details');d.append(dom('summary','',s.warnings.length+' gameplay note'+(s.warnings.length===1?'':'s')),list(s.warnings,'pt-warnings'));bits.push(d);}
     bits.push(dom('small','pt-tech','These are passive modifier changes. Gear, conditional effects and final character stats may differ in game.'));

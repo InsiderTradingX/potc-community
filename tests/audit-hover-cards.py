@@ -15,7 +15,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = 'https://insidertradingx.github.io/potc-community/?v=0.5.0'
+PUBLIC = 'https://insidertradingx.github.io/potc-community/'
 # Drive the pointer handler on every SVG node, including nodes smaller than a
 # physical pixel in the default view. Read the text DOM after each event.
 READ_CARDS = """() => {
@@ -86,14 +86,14 @@ def main():
             # the full list to exactly the chosen text and a change-choice hint.
             choices=0
             for n in (v for v in game.values() if v.get('options')):
-                page.get_by_role('searchbox').fill(n['id'])
+                page.locator('[data-ui=search]').fill(n['id'])
                 page.locator('[data-result]').first.click()
                 page.get_by_role('button',name='Allocate route',exact=False).click()
                 for option in n['options']:
                     page.get_by_label('Node choice').select_option(option['id'])
                     node=page.locator('.pt-node[data-node="'+n['id']+'"]')
                     node.dispatch_event('pointermove',{'pointerType':'mouse','bubbles':True,'buttons':0,'clientX':420,'clientY':410})
-                    got=page.locator('[role=tooltip] .pt-hover-effects li').all_text_contents()
+                    got=page.locator('[data-ui=hovercard] .pt-hover-effects li').all_text_contents()
                     if got!=[option['text'],'Click to select another option']: errors.append(f"{n['id']} {option['id']}: {got!r}")
                     choices+=1
             if errors: raise AssertionError(f'{len(errors)} differences/errors\n'+'\n'.join(errors[:30]))

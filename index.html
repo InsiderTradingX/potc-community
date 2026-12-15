@@ -8,16 +8,17 @@
   <meta name="description" content="Plan Path of Twitch Chat passive and Lootbox trees, explore routes and compare passive modifiers before spending points in the game. Look up Twitch commands, item instructions and Hideout upgrades in the Game Wiki.">
   <title>Path of Twitch Building · Passive tree planner</title>
   <link rel="icon" type="image/svg+xml" href="compass.svg">
-  <link rel="stylesheet" href="character.css?v=0.7.0">
-  <link rel="stylesheet" href="shell.css?v=0.7.0">
-  <link rel="stylesheet" href="tree.css?v=0.7.0">
-  <link rel="stylesheet" href="build-library.css?v=0.7.0">
-  <link rel="stylesheet" href="bench.css?v=0.7.0">
-  <link rel="stylesheet" href="loadout.css?v=0.7.0">
-  <link rel="stylesheet" href="wiki.css?v=0.7.0">
-  <link rel="stylesheet" href="lootbox.css?v=0.7.0">
-  <link rel="stylesheet" href="loot-library.css?v=0.7.0">
-  <link rel="stylesheet" href="loot-planner.css?v=0.7.0">
+  <link rel="stylesheet" href="character.css?v=0.8.0">
+  <link rel="stylesheet" href="shell.css?v=0.8.0">
+  <link rel="stylesheet" href="tree.css?v=0.8.0">
+  <link rel="stylesheet" href="build-library.css?v=0.8.0">
+  <link rel="stylesheet" href="bench.css?v=0.8.0">
+  <link rel="stylesheet" href="gear.css?v=0.8.0">
+  <link rel="stylesheet" href="loadout.css?v=0.8.0">
+  <link rel="stylesheet" href="wiki.css?v=0.8.0">
+  <link rel="stylesheet" href="lootbox.css?v=0.8.0">
+  <link rel="stylesheet" href="loot-library.css?v=0.8.0">
+  <link rel="stylesheet" href="loot-planner.css?v=0.8.0">
 </head>
 <body>
   <a class="skiplink" href="#main-content">Skip to planner</a>
@@ -25,7 +26,7 @@
     <div class="site-header-inner">
       <a class="site-brand" href="#tree" aria-label="Path of Twitch Building home">
         <img src="compass.svg" width="39" height="39" alt="">
-        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.7.0</span></span>
+        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.8.0</span></span>
       </a>
       <nav class="site-tabs" aria-label="Workspace">
         <a href="#tree" data-view="tree" aria-current="page">Passive tree</a>
@@ -113,7 +114,7 @@
       </div>
     </div>
     <div class="secondary-view" id="character-view" hidden>
-      <div class="view-lead"><div class="view-kicker">CHARACTER WORKSPACE</div><h1>Character analysis</h1><p>Import your character to inspect equipment, recommended passives, crafting targets and defenses, or browse the Lootbox Tree below.</p></div>
+      <div class="view-lead"><div class="view-kicker">CHARACTER WORKSPACE</div><h1>Character analysis</h1><p>Import your character to inspect equipment, try gear upgrades together, preview passive routes and compare timeout defenses.</p></div>
       <div class="character-tools">
         <button id="character-import" type="button">Import HAR / companion JSON</button>
         <button type="button" id="compare-loadout" disabled title="Compare this character with another local snapshot or HAR">Compare snapshot</button>
@@ -130,7 +131,7 @@
     <div id="wiki-view" class="wk" hidden>
       <div class="wk-mast">
         <div class="wk-heading">
-          <div class="view-kicker">PATH OF TWITCH CHAT <span aria-hidden="true"> / </span> <span id="wk-version">2.5.80</span></div>
+          <div class="view-kicker">PATH OF TWITCH CHAT <span aria-hidden="true"> / </span> <span id="wk-version">2.5.82</span></div>
           <h1>Game Wiki</h1>
           <div class="wk-search" role="search">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
@@ -172,11 +173,14 @@
   <template id="tree-update-tools">
     <dialog class="pt-update-dialog" data-ui="changes" aria-labelledby="patch-heading">
       <div class="pt-dialog-title">
-        <div><div class="pt-kicker">Path of Twitch Chat · 2.5.80</div><h2 id="patch-heading">What changed</h2></div>
+        <div><div class="pt-kicker">Path of Twitch Chat · 2.5.82</div><h2 id="patch-heading">What changed</h2></div>
         <button type="button" data-close>Close</button>
       </div>
+      <h3>Game 2.5.81–2.5.82</h3>
+      <p>The passive and Lootbox trees are unchanged. Gold bonuses apply to watching, Media and Lootboxes. Selling items, quests and Gamba Hut payouts are excluded. For a paid refund, check your character’s current Gold quote.</p>
+      <p>In <a href="#character" data-close>Character</a>, import a snapshot to compare gear swaps and estimated timeout lengths. See <a href="#wiki/guide-gold" data-close>Gold and refunds</a> for details.</p>
+      <h3>Leveling and passives in 2.5.80</h3>
       <p>Leveling grants two passive points per level through level 5, then one per level. Select <b>By level</b> beside your budget to plan a route.</p>
-      <h3>Updated passives</h3>
       <p class="pt-patch-hint">Select a name to inspect that passive on your tree.</p>
       <ul class="pt-patch-list">
         <li><button data-passive="nt_streamstalker">Streamstalker</button> now gives 1% increased XP per Watch Streak day, up to 7%. Previously it gave 3% per day, up to 18%.</li>
@@ -184,14 +188,14 @@
         <li><button data-passive="ks_one_guy">One Guy</button> shows animated arrows only in the streamer’s Chat Extension.</li>
         <li><button data-passive="nt_buh">Buh</button>, <button data-passive="nt_muh">Muh</button> and <button data-passive="nt_tuh">Tuh</button> now show the chat command for each mask.</li>
       </ul>
-      <h3>Loot and gear</h3>
+      <h3>Loot and gear in 2.5.80</h3>
       <p><b>The Relic Hunter</b> now grants a 1% chance for an additional Unique, down from 5%. Its Lootboxes still contain no Gold. The Starter Box now gives 10 Gold.</p>
       <p>Lootbox item level matches the character’s level when earned, up to 85. Import a new snapshot to see your gear, rolls and crafting targets.</p>
       <button type="button" data-ui="browseLoot">Browse the Lootbox Tree →</button>
     </dialog>
     <dialog class="pt-update-dialog pt-budget-dialog" data-ui="levels" aria-labelledby="budget-heading">
       <div class="pt-dialog-title">
-        <div><div class="pt-kicker">Game 2.5.80</div><h2 id="budget-heading">Budget by level</h2></div>
+        <div><div class="pt-kicker">Game 2.5.82</div><h2 id="budget-heading">Budget by level</h2></div>
         <button type="button" data-close>Cancel</button>
       </div>
       <p>Start at level 1 with zero points. Gain two per level through level 5 and one per level after that.</p>
@@ -205,36 +209,37 @@
     </dialog>
   </template>
   <noscript>This planner needs JavaScript to draw the tree and calculate paths. No login is required.</noscript>
-  <script src="tree-engine.js?v=0.7.0"></script>
-  <script src="duration.js?v=0.7.0"></script>
-  <script src="jewel-data.js?v=0.7.0"></script>
-  <script src="jewel.js?v=0.7.0"></script>
-  <script src="bench.js?v=0.7.0"></script>
-  <script src="loadout.js?v=0.7.0"></script>
-  <script src="session-recap.js?v=0.7.0"></script>
-  <script src="planner.js?v=0.7.0"></script>
-  <script src="tree-data.js?v=0.7.0"></script>
-  <script src="community.js?v=0.7.0"></script>
-  <script src="flag-effects.js?v=0.7.0"></script>
-  <script src="tree-ui.js?v=0.7.0"></script>
-  <script src="lootbox-data.js?v=0.7.0"></script>
-  <script src="lootbox.js?v=0.7.0"></script>
-  <script src="workbench.js?v=0.7.0"></script>
-  <script src="build-library.js?v=0.7.0"></script>
+  <script src="tree-engine.js?v=0.8.0"></script>
+  <script src="duration.js?v=0.8.0"></script>
+  <script src="jewel-data.js?v=0.8.0"></script>
+  <script src="jewel.js?v=0.8.0"></script>
+  <script src="bench.js?v=0.8.0"></script>
+  <script src="loadout.js?v=0.8.0"></script>
+  <script src="session-recap.js?v=0.8.0"></script>
+  <script src="gear.js?v=0.8.0"></script>
+  <script src="planner.js?v=0.8.0"></script>
+  <script src="tree-data.js?v=0.8.0"></script>
+  <script src="community.js?v=0.8.0"></script>
+  <script src="flag-effects.js?v=0.8.0"></script>
+  <script src="tree-ui.js?v=0.8.0"></script>
+  <script src="lootbox-data.js?v=0.8.0"></script>
+  <script src="lootbox.js?v=0.8.0"></script>
+  <script src="workbench.js?v=0.8.0"></script>
+  <script src="build-library.js?v=0.8.0"></script>
   <script src="tips.js?v=1"></script>
-  <script src="wiki-terms.js?v=0.7.0"></script>
-  <script src="wiki-commands.js?v=0.7.0"></script>
-  <script src="wiki-items.js?v=0.7.0"></script>
-  <script src="wiki-buildings.js?v=0.7.0"></script>
-  <script src="wiki-gear-data.js?v=0.7.0"></script>
-  <script src="wiki-gear.js?v=0.7.0"></script>
-  <script src="wiki-guides.js?v=0.7.0"></script>
-  <script src="wiki-index.js?v=0.7.0"></script>
-  <script src="wiki.js?v=0.7.0"></script>
-  <script src="loot-engine.js?v=0.7.0"></script>
-  <script src="loot-effects.js?v=0.7.0"></script>
-  <script src="loot-library.js?v=0.7.0"></script>
-  <script src="loot-map.js?v=0.7.0"></script>
-  <script src="loot-planner.js?v=0.7.0"></script>
+  <script src="wiki-terms.js?v=0.8.0"></script>
+  <script src="wiki-commands.js?v=0.8.0"></script>
+  <script src="wiki-items.js?v=0.8.0"></script>
+  <script src="wiki-buildings.js?v=0.8.0"></script>
+  <script src="wiki-gear-data.js?v=0.8.0"></script>
+  <script src="wiki-gear.js?v=0.8.0"></script>
+  <script src="wiki-guides.js?v=0.8.0"></script>
+  <script src="wiki-index.js?v=0.8.0"></script>
+  <script src="wiki.js?v=0.8.0"></script>
+  <script src="loot-engine.js?v=0.8.0"></script>
+  <script src="loot-effects.js?v=0.8.0"></script>
+  <script src="loot-library.js?v=0.8.0"></script>
+  <script src="loot-map.js?v=0.8.0"></script>
+  <script src="loot-planner.js?v=0.8.0"></script>
 </body>
 </html>

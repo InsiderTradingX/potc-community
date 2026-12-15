@@ -111,6 +111,15 @@
 .lt-panel-head{justify-content:space-between;gap:6px}
 .lt-count,.lt-award{font-size:12px;color:#dfc389;font-variant-numeric:tabular-nums}
 .lt-sub,.lt-trail{font-size:13px;color:#b9bebf;margin:8px 0 12px}
+.lt-filters,.lt-thresholds{display:flex;gap:7px;margin:9px 0 12px}
+#loot-view .lt-filters button,#loot-view .lt-thresholds button{flex:1;min-width:0;padding:7px;font-size:12px}
+#loot-view .lt-filters button[aria-pressed=true]{border-color:#856f47;color:#f3d59a;background:#302b21}
+#loot-view .lt-thresholds button{display:grid;justify-items:start;gap:2px;background:#141719;border-color:#504536;text-align:left;padding-inline:10px}
+#loot-view .lt-thresholds button:hover{border-color:var(--lt-gold)}
+.lt-thresholds strong{font-size:13px;color:#f1d8aa}
+.lt-thresholds span{color:#bbbdbf;font-weight:400}
+.lt-goal-row a{display:inline-block;font-size:12px;margin:-2px 0 8px 24px}
+.lt-goal-hint{display:block;margin:0 0 6px 24px;color:#bac4c3;font-size:12px}
 .lt-goal{display:grid;grid-template-columns:16px 1fr auto;align-items:start;gap:8px;padding:8px 0;border-top:1px solid #333535;font-size:12.5px;cursor:pointer}
 .lt-goal:hover{background:#272622}
 .lt-goal:has(:checked){color:#f0deba}

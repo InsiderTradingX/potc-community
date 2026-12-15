@@ -101,6 +101,44 @@
         tags:[t.category,t.id]};
     });
   }
+  // Retain counts by template only. Hide identities and rolls, including
+  // information the player has yet to reveal with a Scroll of Wisdom.
+  function inventoryCounts(s) {
+    const inventory=new Map(),equipped=new Set(Object.values(s.equipment?.equipped||{}));
+    const sockets=Object.values(s.tree?.state?.socketedJewels||{});
+    const socketed=new Set(sockets.map(i=>i?.id).filter(Boolean));
+    const publicItems=new Set(root.POTC_WIKI_ITEMS.map(x=>x.id.slice(5)));
+    function count(i,location){
+      if(i?.unidentified||typeof i?.templateId!=='string'||!/^[a-z][a-z0-9_-]{0,99}$/.test(i.templateId))return;
+      const raw=i.templateId;
+      const id=['prefix_annulment','suffix_annulment'].includes(raw)?'annulment':raw;
+      const key=(publicItems.has(id)?'item-':'gear-')+id;
+      const counts=inventory.get(key)||{stash:0,equipped:0,socketed:0};
+      const total=counts[location]+(Number.isSafeInteger(i.stackCount)&&i.stackCount>0?i.stackCount:1);
+      if(!Number.isSafeInteger(total))return;
+      counts[location]=total;
+      inventory.set(key,counts);
+    }
+    for(const t of s.equipment?.inventory?.tabs||[])for(const row of t.items||[]){
+      const i=row?.itemInstance;
+      if(!i?.id||socketed.has(i.id))continue;
+      count(i,equipped.has(i.id)?'equipped':'stash');
+    }
+    for(const i of sockets)count(i,'socketed');
+    return inventory;
+  }
+  const guideLinks={
+    'item-giveaway_garry':['building-giveaway_booth'],
+    'keyword-lootbox-giveaway':['item-giveaway_garry','building-giveaway_booth'],
+    'keyword-gold':['guide-gold','building-vendor'],
+    'keyword-refund-point':['guide-gold','item-regret'],
+    'keyword-refund':['guide-gold','passive-a63738'],
+    'item-regret':['guide-gold','guide-passives'],
+    'building-vendor':['guide-gear','guide-gold'],
+    'building-combinator_bench':['guide-gear'],
+    'keyword-attribute-requirements':['guide-gear'],
+    'keyword-unidentified':['guide-gear','item-wisdom']
+  };
   function makeIndex(pack=null) {
     const tree=root.POTC_TREE_DATA, loot=root.POTC_LOOTBOX_DATA, data=root.POTC_WIKI_TERMS;
     const items=root.POTC_WIKI_ITEMS.filter(i=>!['item-prefix_annulment','item-suffix_annulment'].includes(i.id)), commands=root.POTC_WIKI_COMMANDS;
@@ -142,9 +180,10 @@
         if(!normalized){rows.push([r,0]);continue;}
         const {key,cmd,whole,tags,compact:name}=searchKeys.get(r);
         const exactCmd=cmd.some(c=>c===normalized||c.split(' ')[0]===normalized);
-        const direct=name===compact||key===normalized;
+        const direct=name===compact||key===normalized||r.category==='Buildings'&&key==='the '+normalized;
         if(!direct&&!terms.every(q=>whole.includes(q)) && !name.includes(compact))continue;
-        const score=(normalized==='dj'&&r.id==='building-dj_hut'?300:0)+(direct?900+(['Commands','Buildings','Items'].includes(r.category)?190:0):key.startsWith(normalized)?600:key.includes(normalized)||name.includes(compact)?510:0)
+        const alias=normalized==='dj'&&r.id==='building-dj_hut'||normalized==='giveaway'&&r.id==='building-giveaway_booth';
+        const score=(alias?550:0)+(direct?900+(['Commands','Buildings','Items'].includes(r.category)?190:0):key.startsWith(normalized)?600:key.includes(normalized)||name.includes(compact)?510:0)
           +(exactCmd?(r.category==='Commands'?1150:800):cmd.some(c=>c.includes(normalized))?430:0)+(tags.includes(normalized)?120:0)
           +terms.reduce((sum,t)=>sum+(key.includes(t)?45:0),0)
           +(r.category==='Commands'?34:r.category==='Items'?30:r.category==='Buildings'?27:r.category==='Passives'?22:r.category==='Glossary'?0:8)
@@ -155,7 +194,7 @@
       return rows.map(x=>x[0]);
     }
     function related(row){
-      const suggestions=new Set((row.related||[]).map(id=>byId.get(id)));
+      const suggestions=new Set([...(guideLinks[row.id]||[]),...(row.related||[])].map(id=>byId.get(id)));
       const add=r=>{if(r&&r!==row&&(r.title!==row.title||r.category!==row.category))suggestions.add(r);};
       for(const r of byTitle.get(norm(row.title))||[])add(r);
       if(row.category==='Items'||row.category==='Commands'){
@@ -172,5 +211,5 @@
     }
     return {records,byId,pools,search,related,version:data.version.split('+')[0]};
   }
-  root.POTCWikiIndex={makeIndex,categories,names,norm};
+  root.POTCWikiIndex={makeIndex,categories,names,norm,inventoryCounts};
 })(globalThis);

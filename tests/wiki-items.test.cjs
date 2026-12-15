@@ -7,7 +7,7 @@ const byId = new Map(items.map(x => [x.id,x]));
 const get = key => byId.get('item-'+key);
 const guide = key => JSON.stringify(get(key));
 
-test('2.5.80 item guide has complete unique records and keeps all Annulment aliases', () => {
+test('2.5.82 item guide has complete unique records and keeps all Annulment aliases', () => {
   assert.equal(items.length,61);
   assert.equal(byId.size,items.length);
   for (const row of items) {
@@ -71,4 +71,13 @@ test('currencies, loot and runes describe their distinct use and risks', () => {
   assert.match(guide('rune_of_sharing'),/destroys the original/);
   assert.match(guide('starter_box'),/10 Gold/);
   assert.match(guide('lootbox'),/48 hours/);
+});
+
+test('2.5.82 corrects VIP drop availability and distinguishes Starter Box Quest Loot from normal drops',()=>{
+  assert.doesNotMatch(guide('vip_ticket'),/Found in/);
+  assert.match(guide('vip_ticket'),/30 days/);
+  assert.match(guide('vip_ticket'),/no longer marks/);
+  assert.doesNotMatch(guide('starter_box'),/48 hours/);
+  assert.match(guide('starter_box'),/Quest Loot/);
+  assert.match(guide('lootbox'),/7 days.*48 hours/);
 });

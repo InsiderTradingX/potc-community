@@ -44,13 +44,13 @@
   const catURL=cat=>url(cat?.toLowerCase());
   const target=()=>location.hash==='#wiki'||location.hash.startsWith('#wiki/');
   const find=id=>db.byId.get(id);
-  let db=null,cat='',detail='',filter='',limit=24,previous='',lastList=null,queryMode=false;
+  let db=null,cat='',detail='',filter='',mine=false,limit=24,previous='',lastList=null,queryMode=false;
   // Keep the hash shareable. Search text, typed commands and imported data stay off the URL.
   function navigate(hash){
     if(location.hash===hash)draw(true);
     else location.hash=hash;
   }
-  function listState(){return {cat,filter,limit,q:query.value,queryMode};}
+  function listState(){return {cat,filter,mine,limit,q:query.value,queryMode};}
   function entry(id,cls='',text){
     const node=a(url(id),cls,text);
     node.addEventListener('click',e=>{
@@ -80,7 +80,7 @@
     }
   }
   function changeCategory(c){
-    lastList=null;query.value='';filter='';limit=24;queryMode=false;navigate(catURL(c));
+    lastList=null;query.value='';filter='';mine=false;limit=24;queryMode=false;navigate(catURL(c));
   }
   function heading(text,link,href){
     const wrap=el('div','wk-heading-row');wrap.append(el('h2','',text));
@@ -127,12 +127,12 @@
     left.append(list);
     right.append(heading('Start here','All guides',url('guides')));
     const features=el('div','wk-features');
-    for(const id of ['guide-first','guide-items','guide-skipping','guide-passives'])features.append(feature(id));
+    for(const id of ['guide-first','guide-items','guide-gear','guide-gold','guide-skipping','guide-passives'])features.append(feature(id));
     right.append(features);
     const below=el('div','wk-explore');
     below.append(heading('Explore the Hideout','All buildings',url('buildings')));
     const tiles=el('div','wk-tiles');
-    for(const id of ['dj_hut','mtx_lab','vendor','combinator_bench']){
+    for(const id of ['dj_hut','mtx_lab','giveaway_booth','combinator_bench']){
       const r=find('building-'+id),link=entry(r.id,'wk-tile');
       const top=el('div','wk-tile-top');
       top.append(el('span','wk-overline',r.badge),icon('arrow',16));
@@ -220,28 +220,58 @@
   }
   // Keep only the display values we need in memory. These never become part
   // of article ids, shared links, command arguments or saved builds.
-  let imported=null;
+  let imported=null,inventory=null;
   function setSnapshot(s){
-    imported=null;
+    imported=inventory=null;mine=false;
     if(!s)return;
-    const lines=new Map(),counts=new Map();
+    const lines=new Map();
+    const number=n=>Number.isSafeInteger(n)&&n>=0;
+    function note(keys,parts){
+      const message=parts.filter(Boolean).join(' · ');
+      if(message)for(const key of keys)lines.set(key,message);
+    }
+    const tree=s.tree||{},wallet=tree.gold??s.summary?.gold,refunds=tree.respecPoints??s.summary?.respecPoints;
+    note(['guide-gold','keyword-refund-point','item-regret'],[
+      number(wallet)&&wallet+' Gold',
+      number(refunds)&&refunds+' Refund Point'+(refunds===1?'':'s'),
+      number(tree.goldRespecPrice)&&'Quoted price without a Refund Point was '+tree.goldRespecPrice+' Gold'
+    ]);
+    if(number(wallet))note(['keyword-gold'],[wallet+' Gold']);
     for(const [key,entry] of Object.entries(s.summary?.charges||{})){
-      if(!Number.isSafeInteger(entry?.count)||!Number.isSafeInteger(entry?.cap))continue;
+      if(!number(entry?.count)||!number(entry?.cap))continue;
       const mediaKey=({show_emote:'emote_overlay',message:'message_overlay',song:'song_request'})[key]||key;
       const ms=s.summary.mediaTypes?.[mediaKey]?.durationMs;
       const info=[entry.count+' / '+entry.cap+' Charges'];
       if(Number.isSafeInteger(ms)&&ms>0)info.push('Your duration '+ms/1000+' seconds');
-      lines.set('command-'+key,info.join(' · '));
+      if(entry.count>=entry.cap)info.push('At cap');
+      note(['command-'+key],info);
     }
-    for(const t of s.equipment.inventory.tabs)for(const row of t.items){
-      const i=row?.itemInstance;
-      if(!i?.templateId||!window.POTC_WIKI_ITEMS.some(x=>x.id==='item-'+i.templateId))continue;
-      counts.set(i.templateId,(counts.get(i.templateId)||0)+(Number.isSafeInteger(i.stackCount)?i.stackCount:1));
-    }
-    for(const [key,total] of counts)lines.set('item-'+key,total+' in your Stash');
-    for(const id of s.tree.state.allocatedNodeIds)lines.set('passive-'+id,'Allocated on your character');
+    inventory=window.POTCWikiIndex.inventoryCounts(s);
+    for(const [key,counts] of inventory)note([key],[
+      counts.stash&&counts.stash+' in your Stash',
+      counts.equipped&&counts.equipped+' equipped',
+      counts.socketed&&counts.socketed+' socketed'
+    ]);
+    for(const id of tree.state?.allocatedNodeIds||[])lines.set('passive-'+id,'Allocated on your character');
     for(const id of s.lootbox?.state?.allocations||[])lines.set('loot-'+id,'Allocated on your Lootbox Tree');
-    for(const flag of s.summary.unlocks||[])if(typeof flag==='string'&&flag.startsWith('feature:'))lines.set('building-'+flag.slice(8),'Unlocked in your Hideout');
+    // A feature identifier can differ from the building identifier.
+    const flags=new Set(Array.isArray(s.summary?.unlocks)?s.summary.unlocks:[]);
+    const features={pawn_shop:'marble_lab',gamba_hut:'farkle'};
+    const upgrades={
+      pawn_shop:[['Pawn Artisan','feature:marble_artisan']],
+      mtx_lab:[
+        ['Chat Flair','customize_chat:nameColor','customize_chat:font'],
+        ['Name in Lights','customize_chat:nameAnimation','customize_chat:messageFont'],
+        ['Profile Curator','customize_profile:picture','customize_profile:animatedPicture','customize_profile:avatar','customize_profile:badges'],
+        ['Alert Framing','customize_alert:nameColor','customize_alert:font','customize_alert:frameColor','customize_alert:backgroundColor','customize_alert:avatarRing'],
+        ['Grand Entrance','customize_alert:animationStyle','customize_alert:exitAnimation','customize_alert:nameAnimation','customize_alert:gif','customize_alert:entrySound']
+      ]
+    };
+    for(const b of window.POTC_WIKI_BUILDINGS){
+      const key=b.id.slice(9);
+      const active=(upgrades[key]||[]).filter(([, ...group])=>group.every(flag=>flags.has(flag))).map(([name])=>name);
+      note([b.id],[flags.has('feature:'+(features[key]||key))&&'Unlocked in your Hideout',active.length&&'Available features include '+active.join(', ')]);
+    }
     imported=lines;
   }
   window.POTCWiki={setSnapshot};
@@ -278,6 +308,8 @@
     if(r.locations)left.append(treeLink(r,id));
     if(r.category==='Lootbox')left.append(a('#loot/'+r.id.slice(5),'wk-cta','Show on Lootbox tree'));
     if(r.id==='guide-lootbox')left.append(a('#loot','wk-cta','Plan a Lootbox build'));
+    if(r.id==='guide-gear')left.append(a('#character','wk-cta','Open Character'));
+    if(r.id==='guide-gold')left.append(a('#tree','wk-cta','Open Passive tree'));
     if(r.commands?.length){
       left.append(el('h3','',r.badge==='Stash → Charge'?'Spend the Charge in Twitch chat':'Type in Twitch chat'));
       for(const c of r.commands)left.append(commandBox(c));
@@ -328,27 +360,41 @@
       for(const pair of array)node.add(new Option(pair[0],pair[1]));
       node.value=value;node.onchange=()=>{update(node.value);limit=24;list();main.querySelector('[aria-label="'+text+'"]')?.focus({preventScroll:true});};tools.append(node);
     }
-    if(q)dropdown('Search category',[['All categories',''],...categories.map(x=>[label(x),x])],cat,v=>{cat=v;activeNav(cat);filter='';});
+    if(q)dropdown('Search category',[['All categories',''],...categories.map(x=>[label(x),x])],cat,v=>{cat=v;activeNav(cat);filter='';mine=false;});
     const badges=[...new Set((db.pools.get(cat)||[]).map(r=>r.badge).filter(Boolean))].sort();
     if(badges.length>1)dropdown('Filter by type',[['All types',''],...badges.map(x=>[x,x])],filter,v=>{filter=v;});
-    const rows=db.search(q,cat,filter);
+    const ownedLabel=cat==='Items'?'In my Stash':cat==='Equipment'?'My gear':'';
+    if(inventory&&ownedLabel){
+      const toggle=button(ownedLabel,'wk-owned',()=>{
+        mine=!mine;limit=24;list();main.querySelector('.wk-owned')?.focus({preventScroll:true});
+      });
+      toggle.setAttribute('aria-pressed',String(mine));
+      toggle.title='Show only identified items from your import';
+      tools.append(toggle);
+    }else mine=false;
+    const rows=db.search(q,cat,filter).filter(row=>!mine||inventory.has(row.id));
     count.textContent=rows.length.toLocaleString('en-US')+' '+(rows.length===1?'entry':'entries');
     status.textContent=count.textContent;
     header.firstChild.after(count);header.append(tools);main.replaceChildren(header);
     const notes={
-      Equipment:'Gear from your import appears first. Historical entries use the 2.5.71 catalogue and may have changed. Import a character for newer definitions.',
-      Passives:'All 1,182 tree locations are indexed. Identical effects share one entry. Pick a location inside the guide to see its route.',
+      Equipment:'Gear from your import appears first. Historical entries use the 2.5.71 catalogue and may have changed. '+(inventory?'My gear lists identified pieces in your Stash, equipped or socketed.':'Import a character for newer definitions.'),
+      Passives:'All '+window.POTC_TREE_DATA.nodes.length.toLocaleString('en-US')+' tree locations are indexed. Identical effects share one entry. Pick a location inside the guide to see its route.',
       Commands:'Select a command to check its cost, enter arguments and copy a complete line. Nothing is sent to Twitch.',
       Items:'Browse by how you use each item. Stash → Charge items refill a charge that you can spend later in chat.',
-      Buildings:'Start with the Hideout guide, then explore all 12 buildings. Each entry lists build costs, timers and upgrade benefits.',
+      Buildings:'Start with the Hideout guide, then explore all '+(db.pools.get('Buildings').length-1)+' buildings. Each entry lists build costs, timers and upgrade benefits.',
       Lootbox:'These passives use Lootbox Tree Points. Change them before opening a box.'
     };
     if(!q&&notes[cat]){
       const p=el('p','wk-list-note',notes[cat]+' ');
       if(cat==='Lootbox')p.append(entry('guide-lootbox','wk-text-link','Stages and milestones →'));
       if(cat==='Buildings')p.append(entry('building-hideout','wk-text-link','Hideout guide →'));
-      if(cat==='Equipment')p.append(a('#character','wk-text-link','Go to Character →'));
+      if(cat==='Equipment')p.append(entry('guide-gear','wk-text-link','Which gear is an upgrade? →'));
       main.append(p);
+    }
+    if(!rows.length&&mine){
+      const box=el('div','wk-empty');
+      box.append(el('h3','','No matching items in this import'),el('p','','Only identified items from the imported inventory appear in this view.'),button('Show full list','wk-copy',()=>{mine=false;limit=24;list();}));
+      main.append(box);return;
     }
     if(!rows.length){
       const empty=el('div','wk-empty');empty.append(el('h3','','No matching entries'),el('p','','Try a shorter name, a command such as $skip or a stat like Ban Resistance.'));
@@ -361,6 +407,7 @@
       const body=el('div','wk-result-body'), line=el('div','wk-result-title');
       const meta=el('span','wk-row-type',(r.legacy?'2.5.71 · ':'')+(q&&!cat?label(r.category):r.badge||label(r.category)));
       line.append(el('strong','',r.title),meta);
+      if(inventory?.has(r.id))line.append(el('small','wk-stock',imported.get(r.id)));
       if(r.locations?.length>1)line.append(el('small','',r.locations.length+' locations'));
       body.append(line,el('span','wk-result-snippet',r.summary));
       link.append(icon(r.category,21),body);
@@ -391,9 +438,9 @@
       const destination=categories.find(k=>k.toLowerCase()===part)||'';
       restore=!!(detail&&lastList&&((destination===lastList.cat)||(!destination&&lastList.queryMode))&&previous.startsWith('#wiki/'));
       if(restore){
-        ({cat,filter,limit,queryMode}=lastList);query.value=lastList.q;
+        ({cat,filter,mine,limit,queryMode}=lastList);query.value=lastList.q;
       }else{
-        cat=destination;filter='';limit=24;query.value='';queryMode=false;lastList=null;
+        cat=destination;filter='';mine=false;limit=24;query.value='';queryMode=false;lastList=null;
       }
       detail='';activeNav(cat);list();document.title=(cat?label(cat)+' · ':'')+'Game Wiki · Path of Twitch Building';
     }
@@ -408,7 +455,7 @@
       try{history.replaceState(null,'','#wiki');}catch{}
     }
     document.title='Game Wiki · Path of Twitch Building';
-    lastList=null;cat=filter=detail='';limit=24;queryMode=true;activeNav('');list();
+    lastList=null;cat=filter=detail='';mine=false;limit=24;queryMode=true;activeNav('');list();
   }
   query.addEventListener('input',searchInput);
   query.addEventListener('keydown',e=>{

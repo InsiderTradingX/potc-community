@@ -4,7 +4,9 @@
   const format='potc-loot-v1';
   const assert=(ok,msg)=>{if(!ok)throw new Error(msg);};
   const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
-  const same=(a,b)=>a===b||(['2.5.80+eb92dfe34b','2.5.80+7324ea71c7'].includes(a)&&['2.5.80+eb92dfe34b','2.5.80+7324ea71c7'].includes(b));
+  // Each of these released packs has the same 88 nodes, options, order and goal rules.
+  const compatible=new Set(['2.5.80+eb92dfe34b','2.5.80+7324ea71c7','2.5.81+94111d4f1a','2.5.82+f4fecd9f99']);
+  const same=(a,b)=>a===b||(compatible.has(a)&&compatible.has(b));
   const maximum=999999999;
   function create(data) {
     const {nodes,milestones,stageBoxes,version}=data;
@@ -21,6 +23,15 @@
       const earned=milestones.reduce((sum,m)=>sum+(p.goals.includes(m.id)?m.points:0),0);
       return {stage,earned,spent:p.nodes.length,left:earned-p.nodes.length,next:stage?stageBoxes[stage-1]:0,
         have:new Set(p.built?[root,...p.nodes]:[])};
+    }
+    // Stage thresholds open branches. Only completed goals grant points.
+    function outlook(p) {
+      const {stage,next}=stats(p);
+      const goal=milestones.filter(m=>m.boxes>p.boxes).sort((a,b)=>a.boxes-b.boxes)[0];
+      return {
+        stage:next?{stage:stage+1,boxes:next,remaining:next-p.boxes}:null,
+        point:goal?{points:goal.points,boxes:goal.boxes,remaining:goal.boxes-p.boxes}:null
+      };
     }
     // Directed reachability matters at The Hoarder, whose two incoming paths are alternatives.
     function reachable(set) {
@@ -98,7 +109,11 @@
       while(!have.has(origin)){path.unshift(origin);origin=previous.get(origin);}
       const needed=Math.max(...path.map(k=>byId.get(k).stage));
       const cost=path.length, required=path.filter(k=>byId.get(k).options?.length);
-      const reason=needed>stage?'Opens at '+cutoff(needed)+' Lootboxes · '+(cutoff(needed)-p.boxes)+' more to open.':
+      const rewards=needed>stage?milestones.reduce((sum,m)=>
+        sum+(m.boxes>p.boxes&&m.boxes<=cutoff(needed)?m.points:0),0):0;
+      const shortfall=cost-left-rewards;
+      const reason=needed>stage?'Opens at '+cutoff(needed)+' Lootboxes · '+(cutoff(needed)-p.boxes)+' more to open.'+
+        (shortfall>0?' The route will still need '+shortfall+' more point'+(shortfall===1?'':'s')+' at that stage.':''):
         cost>left?'Complete more goals for '+(cost-left)+' additional point'+(cost-left===1?'':'s')+'.':'';
       return {path,origin,cost,required,reason};
     }
@@ -125,7 +140,7 @@
       return validate({...p,nodes:p.nodes.filter(k=>!drop.includes(k)),choices:Object.fromEntries(Object.entries(p.choices).filter(([k])=>!drop.includes(k)))});
     }
     function reset(p){return validate({...p,nodes:[],choices:{}});}
-    // The order below is fixed for the verified 2.5.80 data. A new edition with
+    // The order below is fixed for the verified 2.5.80–2.5.82 data. A new edition with
     // reordered IDs needs a new link version. No character or local name is encoded.
     const radix=v=>v.toString(36);
     function fragment(raw) {
@@ -151,7 +166,7 @@
       }
       return validate({format,version,built:m[1]==='1',boxes,goals:goals.filter((g,i)=>flags&2**i),nodes:allocated,choices});
     }
-    return {nodes,milestones,stageBoxes,root,byId,children,name,cutoff,stats,validate,preset,fromCharacter,progress,toggle,
+    return {nodes,milestones,stageBoxes,root,byId,children,name,cutoff,stats,outlook,validate,preset,fromCharacter,progress,toggle,
       route,allocate,choose,removed,refund,reset,fragment,read};
   }
   const api={create};

@@ -1,4 +1,4 @@
-// POTC 2.5.80 Hideout. Public building, upgrade and shop rules checked against
+// POTC 2.5.82 Hideout. Public building, upgrade and shop rules checked against
 // the in-game catalog, client controls and tooltips. Live shop values can vary.
 'use strict';
 globalThis.POTC_WIKI_BUILDINGS = [
@@ -21,7 +21,7 @@ globalThis.POTC_WIKI_BUILDINGS = [
       },
       {
         "label": "Plots",
-        "value": "12"
+        "value": "13"
       },
       {
         "label": "First building",
@@ -33,7 +33,8 @@ globalThis.POTC_WIKI_BUILDINGS = [
         "heading": "A Place of Your Own",
         "lines": [
           "Media Library, MTX Lab, Aboba DJ Hut and Lootbox Tree each have a one-time 6 Gold quest reward. Follow the current prompt and collect each reward when it becomes available.",
-          "A quick first purchase after the library is the Lootbox Tree. It costs 5 Gold, finishes instantly and lets you set your bonuses before you open boxes."
+          "A quick first purchase after the library is the Lootbox Tree. It costs 5 Gold, finishes instantly and lets you set your bonuses before you open boxes.",
+          "For a stream giveaway, open the free Giveaway Booth. Enter the codeword inside the booth. Sending it to Twitch chat triggers a Timeout."
         ]
       },
       {
@@ -55,7 +56,9 @@ globalThis.POTC_WIKI_BUILDINGS = [
       "building-media_library",
       "building-lootbox_tree",
       "building-mtx_lab",
-      "building-dj_hut"
+      "building-dj_hut",
+      "building-giveaway_booth",
+      "guide-gold"
     ],
     "tags": [
       "town",
@@ -74,6 +77,39 @@ globalThis.POTC_WIKI_BUILDINGS = [
         "href": "https://potc.quin69.tv/hideout"
       }
     ]
+  },
+  {
+    "id": "building-giveaway_booth",
+    "category": "Buildings",
+    "title": "Giveaway Booth",
+    "summary": "Enter a live stream giveaway and claim a prize. Type the codeword only in this booth. Sending it in Twitch chat deletes your message and gives you a Timeout.",
+    "badge": "Giveaways",
+    "steps": [
+      "Press H and select Giveaway Booth in the Hideout. If you see No giveaway running, wait for Quin to start one. The open booth checks every minute. Refresh checks immediately.",
+      "Listen for the codeword on stream. Enter it in the booth, complete the verification and choose Enter Giveaway before the timer ends. Check how many attempts remain before trying again.",
+      "Look for the entry confirmation. After the draw, return to the booth and check your tickets.",
+      "If you win, choose Reveal Code on the winning ticket within 24 hours. The ticket shows the time left. Keep the revealed prize code private."
+    ],
+    "facts": [
+      {"label": "Build cost", "value": "Free · 0 Gold"},
+      {"label": "Build time", "value": "Instant"},
+      {"label": "Open", "value": "Hideout (H) → Giveaway Booth"},
+      {"label": "Upgrades", "value": "None listed"},
+      {"label": "Claim window", "value": "24 hours"},
+      {"label": "Odds", "value": "Equal for all entrants"}
+    ],
+    "sections": [
+      {
+        "heading": "Which giveaway?",
+        "lines": [
+          "Stream giveaway — Use the booth. The draw has flat odds and unclaimed tickets expire.",
+          "Lootbox Giveaway — The Giveaway Garry item starts a separate five-box drawing with !giveaway followed by an emote. The player who starts it cannot win it. Luck Chance adds to each entrant’s ticket in this drawing."
+        ]
+      }
+    ],
+    "related": ["item-giveaway_garry", "keyword-lootbox-giveaway", "keyword-luck-chance", "building-hideout"],
+    "tags": ["codeword", "code word", "enter giveaway", "claim prize", "ticket", "reveal code", "on stream", "timeout"],
+    "links": [{"label": "Open Hideout", "href": "https://potc.quin69.tv/hideout"}]
   },
   {
     "id": "building-media_library",
@@ -430,7 +466,8 @@ globalThis.POTC_WIKI_BUILDINGS = [
       {
         "heading": "Sale values",
         "lines": [
-          "Normal equipment sells for 2 Gold, Magic for 5, Rare for 15 and Unique for 75. Other eligible stacks pay 1 Gold per full 10 units. Check the displayed value before selling."
+          "Normal equipment sells for 2 Gold, Magic for 5, Rare for 15 and Unique for 75. Other eligible stacks pay 1 Gold per full 10 units. Check the displayed value before selling.",
+          "Increased Gold gained does not raise these sale prices. Compare a sale with the crafting Currency you could get from the Salvage Bench."
         ]
       },
       {
@@ -520,11 +557,13 @@ globalThis.POTC_WIKI_BUILDINGS = [
       {
         "heading": "Lootbox goal",
         "lines": [
-          "Salvage 10 items here to earn 1 Lootbox Tree Point."
+          "Salvage 10 items here to earn 1 Lootbox Tree Point. Check the Goals list on the Lootbox tree for this milestone.",
+          "Before salvaging, compare both ring slots and check whether a piece supplies attributes for another item. Remove any Runes you want to keep."
         ]
       }
     ],
     "related": [
+      "guide-gear",
       "building-vendor",
       "building-combinator_bench",
       "building-lootbox_tree"

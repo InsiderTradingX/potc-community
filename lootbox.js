@@ -42,6 +42,31 @@
       choices: ready ? state.choices : null, progress: ready ? loot : null};
   }
 
+  // Keep only anonymous counts for the unfinished goal prompts. Currency
+  // targets belong to individual stacks and can repeat across those stacks.
+  function hints(equipment,pack) {
+    if(!Array.isArray(equipment?.inventory?.tabs))return null;
+    const stash=new Map();
+    for(const tab of equipment.inventory.tabs){
+      if(!Array.isArray(tab?.items))continue;
+      for(const entry of tab.items){
+        const i=entry?.itemInstance;
+        if(typeof i?.id==='string'&&i.id&&typeof i.templateId==='string')stash.set(i.id,i);
+      }
+    }
+    const items=[...stash.values()];
+    const total=rows=>rows.reduce((sum,i)=>sum+(integer(i.stackCount)&&i.stackCount>0?i.stackCount:1),0);
+    function orb(key){
+      const stacks=items.filter(i=>i.templateId===key);
+      if(!stacks.length)return null;
+      const sets=stacks.map(i=>Object.hasOwn(equipment.craftTargets||{},i.id)?equipment.craftTargets[i.id]:null);
+      const valid=sets.every(s=>Array.isArray(s)&&s.every(x=>typeof x==='string'&&x.length));
+      return {count:total(stacks),targets:valid?new Set(sets.flat()).size:null};
+    }
+    const runes=pack?.runes?total(items.filter(i=>Object.hasOwn(pack.runes,i.templateId))):null;
+    return {runes,master:orb('master'),divine:orb('divine')};
+  }
+
   function draw(host, snapshot) {
     const m = model(snapshot);
     const {nodes, stageBoxes, progress, stage, milestones, done} = m;
@@ -161,5 +186,5 @@
     try { draw(host,snapshot); }
     catch { host.textContent = 'The Lootbox tree could not be read from these definitions.'; }
   }
-  globalThis.POTCLootbox = {render, model};
+  globalThis.POTCLootbox = {render, model, hints};
 })();

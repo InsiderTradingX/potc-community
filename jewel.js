@@ -51,7 +51,7 @@
     const sets=[['corruptionImplicits',null],['prefixes','prefix'],['suffixes','suffix']];
     if(!tpl||sets.some(([k])=>groups[k]!=null&&(!Array.isArray(groups[k])||groups[k].length>64)))return unknown();
     const table=own(data?.versions,pack?.version)?data.tables[data.versions[pack.version]]:null;
-    const formats=def(data?.cardFormats,engine?.isCurrent(pack?.version)?engine.CURRENT:pack?.version);
+    const formats=def(data?.cardFormats,engine?.isCurrent(pack?.version)?'2.5.80+eb92dfe34b':pack?.version);
     if(formats){
       if(!Array.isArray(tpl.tags)||!tpl.tags.includes('jewel')||tpl.tags.some(t=>typeof t!=='string'||t.startsWith('mod-magnitude:')))return unknown();
       const rows=[];

@@ -119,7 +119,7 @@
       related.push('keyword-jewel-socket','keyword-jewel','item-wisdom');
     } else if (combat) {
       steps.push('This entry describes a Combat-only item. Its effects apply in Boss fights.',
-        'Combat set II is marked as coming soon in 2.5.80. This item cannot be used in regular set I.');
+        'Combat set II was marked as coming soon in 2.5.80. Check availability in the game. This item cannot be used in regular set I.');
       related.push('keyword-combat');
     } else {
       steps.push('Open Stats (C) and find the item in your Stash. Use a Scroll of Wisdom if it is Unidentified.',
@@ -136,7 +136,7 @@
           commands.push({text:t.command,copy:t.command.split(' ')[0],note});
         }
       } else if (!skill) steps.push('The bonuses apply while equipped. No chat command is required.');
-      related.push('keyword-equipment','item-wisdom','keyword-unidentified');
+      related.push('guide-gear','keyword-attribute-requirements','keyword-equipment','item-wisdom','keyword-unidentified');
       if (t.sockets?.maxCount) related.push('keyword-socket');
     }
     const lines = text(t.description).split('\n').filter(Boolean).map(s=>s.replace(/^Grants Skill: /,'Grants the skill '));

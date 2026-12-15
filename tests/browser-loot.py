@@ -98,6 +98,33 @@ def check(browser, width):
     loc('#lt-goals').click()
     expect(loc('#lt-panel')).to_contain_text('Open 90 Lootboxes')
     expect(loc('[data-goal]')).to_have_count(28)
+    # Preview a stage and a box reward. They are distinct, reversible events.
+    before = plan()
+    preview = loc('.lt-thresholds button')
+    expect(preview.first).to_contain_text('14 more boxes')
+    expect(preview.last).to_contain_text('74 more boxes')
+    preview.first.click()
+    expect(loc('#lt-boxes')).to_have_value('90')
+    expect(loc('#lt-left')).to_have_text('6')
+    preview.first.click()
+    expect(loc('#lt-boxes')).to_have_value('150')
+    expect(loc('#lt-left')).to_have_text('6')
+    loc('#lt-undo').click()
+    loc('#lt-undo').click()
+    assert plan() == before
+    loc('#lt-remaining').click()
+    expect(loc('#lt-remaining')).to_have_attribute('aria-pressed', 'true')
+    expect(loc('[data-goal]')).to_have_count(23)
+    expect(loc('.lt-goal-row:has([data-goal=deed_divine_used]) a')).to_have_attribute('href', '#wiki/item-divine')
+    expect(loc('#lt-panel a[href="#wiki/keyword-socket"]')).to_be_visible()
+    expect(loc('#lt-panel')).not_to_contain_text('Stash ·')
+    loc('[data-goal=deed_rune_socketed]').click()
+    expect(loc('[data-goal]')).to_have_count(22)
+    expect(loc('#lt-left')).to_have_text('6')
+    loc('#lt-undo').click()
+    assert plan() == before
+    loc('#lt-all').click()
+    expect(loc('[data-goal]')).to_have_count(28)
     loc('[data-goal=found_rare]').click()
     expect(loc('#lt-left')).to_have_text('6')
     loc('[data-goal=found_rare]').click()
@@ -110,6 +137,15 @@ def check(browser, width):
     expect(loc('#lt-panel')).to_contain_text('150')
     assert not plan()['nodes']
     expect(loc('#lt-allocate')).to_be_disabled()
+
+    loc('.lt-via button').filter(has_text='Spilled Sack').click()
+    loc('[data-pick=standing_order][value=bulk]').check()
+    loc('.lt-dest').filter(has_text='Preview stage 5').click()
+    expect(loc('.lt-trail')).to_contain_text('Spilled Sack')
+    expect(loc('[data-pick=standing_order][value=bulk]')).to_be_checked()
+    expect(loc('#lt-allocate')).to_be_disabled()
+    loc('#lt-undo').click()
+    assert plan() == before
 
     # A four-point route spends only the new nodes. Refund, undo and redo keep the goals.
     loc('#lt-fit').click()

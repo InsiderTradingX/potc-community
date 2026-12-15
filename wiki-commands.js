@@ -1,4 +1,4 @@
-// POTC 2.5.80. Commands come from the in-game Skills, Effects, PvP Tournaments,
+// POTC 2.5.82. Commands come from the in-game Skills, Effects, PvP Tournaments,
 // current player pack and the charge tooltips. Only literals with a documented
 // player action are offered for copying. See the equipment note below.
 'use strict';
@@ -206,14 +206,14 @@
     links:[link('Open PvP Tournaments','tournaments')],tags:['pvp','duels','bracket','join','tournament']
   });
 
-  // Current skill effects and costs come from 2.5.80. The public 2.5.71 gear
+  // Current skill effects and costs come from 2.5.82. The public 2.5.71 gear
   // catalogue supplies historical item names and syntax for the same commands.
   function gear(key,title,item,name,cost,article){
     add(key,{title,badge:'Gear skill',...article,
       facts:[fact('Base cost',cost),fact('Earlier gear source',name+' · 2.5.71'),...(article.facts||[])],
       steps:['Equip an item that grants '+title+' and meet its requirements. Press K to confirm the command and cost for your character.',...article.steps],
       sections:[{heading:'Check your gear',lines:[
-        'This skill is still listed in 2.5.80. The equipment example and command format come from the earlier catalogue. If your item card differs, follow your current Skills panel.'
+        'This skill is still listed in 2.5.82. The equipment example and command format come from the earlier catalogue. If your item card differs, follow your current Skills panel.'
       ]}],
       related:['gear-'+item,...(article.related||[]),'keyword-mana-cost'],
       tags:[name,'skill','gear',...(article.tags||[])]

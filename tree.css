@@ -133,3 +133,9 @@
 .potc-tree .pt-budget-error{color:#ffb5a5}
 .potc-tree .pt-budget-error:empty{display:none}
 .potc-tree .pt-cluster{flex-wrap:wrap}
+
+.potc-tree .pt-refund-estimate{padding:10px 12px;margin:10px 0;background:#25241e;border:1px solid #584f3a;border-radius:6px}
+.potc-tree .pt-refund-estimate h4{margin:0 0 5px;color:var(--pt-gold)}
+.potc-tree .pt-refund-estimate p{margin:3px 0}
+.potc-tree .pt-refund-estimate .pt-shortfall{color:#ffba93}
+.potc-tree .pt-update-dialog a{color:var(--pt-gold)}

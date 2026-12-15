@@ -1,5 +1,5 @@
 // Public POTC definitions only. Regenerate with tools/generate-tree-index.py.
-globalThis.POTC_TREE_DATA={"version":"2.5.80+eb92dfe34b","source":"https://potc.quin69.tv/assets/player-pack-DRJrFh0s.json","root":"central_start","nodes":[
+globalThis.POTC_TREE_DATA={"version":"2.5.82+f4fecd9f99","source":"https://potc.quin69.tv/assets/player-pack-DlIn3Xp2.json","root":"central_start","nodes":[
 {"id":"a10029","name":"Back to Back","type":"notable","x":-1394.3,"y":3686.0,"edges":["a27023"],"attribute":"songCharge","modifiers":[{"kind":"AddFlat","stat":"chargeNotConsumedChanceBps","value":300,"tags":["redemption_type:song"]}],"effects":[],"description":"+3% chance to not consume a Song Request Charge"},
 {"id":"a10163","name":"Devotion","type":"notable","x":-3209.45,"y":1985.55,"edges":["a59831"],"attribute":"armourShield","modifiers":[{"kind":"AddPct","stat":"banArmorFlat","bps":2000},{"kind":"AddPct","stat":"banShieldFlat","bps":2000},{"kind":"AddPct","stat":"maxMana","bps":800}],"effects":[],"description":"20% increased Ban Armour and maximum Ban Shield\n8% increased maximum Mana"},
 {"id":"a10209","name":"Pawn Speed","type":"small","x":81.0,"y":6853.7,"edges":["a50686","a52974"],"attribute":"marbles","modifiers":[{"kind":"AddFlat","stat":"marbleSpeedBps","value":100}],"effects":[],"description":"1% increased Pawn Speed"},

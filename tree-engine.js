@@ -123,10 +123,11 @@
   }
   // Same playable IDs, point costs, choices and connections. Old build URLs
   // carry the original pack version. Always revalidate them against the target.
-  const CURRENT = '2.5.80+eb92dfe34b';
-  // The second build of 2.5.80 has identical pack contents except for version.
-  // Keep the exact source IDs in saved plans. Unknown builds require a separate audit.
-  const isCurrent = version => version === CURRENT || version === '2.5.80+7324ea71c7';
+  const CURRENT = '2.5.82+f4fecd9f99';
+  // These four packs have identical passive trees, challenges and point rules.
+  // Match exact versions so a new game build is reviewed before migrating saves.
+  const SAME_TREE = new Set([CURRENT, '2.5.81+94111d4f1a', '2.5.80+7324ea71c7', '2.5.80+eb92dfe34b']);
+  const isCurrent = version => SAME_TREE.has(version);
   const LEGACY = new Set(['2.5.71+39648f11f9','2.5.72+b18d94da39']);
   function compatibleVersion(from, to) {
     return from === to || (isCurrent(to) && (isCurrent(from) || LEGACY.has(from)));

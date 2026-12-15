@@ -68,10 +68,12 @@ test('bench slot contents are kept distinct from inventory and escaped as text',
   assert.doesNotMatch(render(s),/Matching pieces/);
 });
 
-test('the second 2.5.80 pack keeps the same bench rules',()=>{
+test('all supported 2.5.80–82 packs keep the same bench rules',()=>{
   const s=sample(),first=render(s);
-  s.pack.version='2.5.80+7324ea71c7';
-  assert.equal(render(s),first);
+  for(const version of ['2.5.80+7324ea71c7','2.5.81+94111d4f1a','2.5.82+f4fecd9f99']){
+    s.pack.version=version;
+    assert.equal(render(s),first);
+  }
   s.pack.version='2.5.80+unknown';
   assert.doesNotMatch(render(s),/Matching pieces/);
 });

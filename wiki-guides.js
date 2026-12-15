@@ -51,6 +51,44 @@ globalThis.POTC_WIKI_GUIDES = [
     tags:['inventory','use','craft','consumable','right click','target','gear']
   },
   {
+    id:'guide-gear',category:'Guides',title:'Which gear is an upgrade?',badge:'Build planning',
+    summary:'Compare the whole loadout before swapping. A stronger item can cost you a skill, a Rune bonus or the attributes another piece needs.',
+    steps:[
+      'Identify the item with a Scroll of Wisdom first. In this wiki, open Equipment after importing your character. Choose My gear to see the identified pieces in that file.',
+      'Open Character → Gear → Upgrade planner. Sort by Weighted score to follow your priorities, or Timeout saved to compare defences. Check both ring slots. Each swap removes a different set of bonuses.',
+      'Choose Try swap and check the new requirements, gains and losses. Try a second swap if it supplies a missing attribute. Reset swaps returns to the imported setup.',
+      'Check conditional effects, skills and Rune sockets in game before making the change. The builder only previews a swap.'
+    ],
+    sections:[{heading:'Why a higher score can be misleading',lines:[
+      'Missing attributes — Suppose you have 35 Strength including 10 from your ring. Replacing it with a ring that grants no Strength leaves 25. A helmet requiring 30 stays equipped but grants nothing until you meet its requirement again.',
+      'Local defence — A piece with 20 Ban Armour and 50% increased local Ban Armour contributes 30 before global modifiers. The local bonus only scales that piece.',
+      'Rings and skills — A ring with a negative attribute roll can disable another item. A skill granted by gear needs that gear equipped. Check Skills (K) after changing pieces.'
+    ]},{heading:'Keep, craft, sell or salvage?',lines:[
+      'Craft — Item Level determines which tiers can roll. Tier 1 is the strongest. Use Character → Crafting to see eligible targets for the Currency in your Stash.',
+      'Combine — The Combinator Bench consumes both inputs. Use spare, identified pieces with matching slots. Unique and Corrupted items cannot be combined.',
+      'Sell — Coffee Guy pays Gold. The displayed sale price is unchanged by increased Gold gained.',
+      'Salvage — The Salvage Bench destroys spare gear for Currency. Remove any Runes you want to keep first. Placing a new Rune in an occupied socket destroys the old one.'
+    ]}],
+    related:['keyword-attribute-requirements','keyword-local','keyword-item-level','keyword-socket','building-salvage_bench','building-vendor','building-combinator_bench','guide-timeouts','item-wisdom'],
+    tags:['gear upgrades','best gear','upgrade planner','try swap','compare gear','inactive equipment','ring slots','attributes','tradeoffs','salvage or sell']
+  },
+  {
+    id:'guide-gold',category:'Guides',title:'Gold and passive refunds',badge:'Progression',
+    summary:'Check what earns bonus Gold and what it costs to change your build. The in-game refund quote can differ from the glossary examples.',
+    sections:[{heading:'Which rewards get a Gold bonus?',lines:[
+      'Watching, Media and Lootboxes — Increased Gold gained applies to these sources. Subscribers get 5% increased Gold gained. A refunded Channel Points redemption still plays the Media but pays no Gold.',
+      'Sales, quests and Gamba Hut payouts — Increased Gold gained leaves these amounts unchanged. For example, selling a Rare piece to Coffee Guy still gives 15 Gold with the subscriber bonus.',
+      'Gold Chance — A Surpassing chance to gain Gold per hour watched is a separate roll. At 150%, each eligible hour gives one guaranteed result and a 50% chance of one more.'
+    ]},{heading:'Which kind of refund?',lines:[
+      'Passive Skills (P) — One Refund Point unallocates one passive and returns its point. Refund outer nodes first so the rest of your tree stays connected. Using an Orb of Regret from the Stash adds one Refund Point.',
+      'Paying Gold — When you have no Refund Points left, check the price on the in-game tree before confirming. The 2.5.82 glossary lists 2 Gold at level 1, 10 at 20, 40 at 60 and 80 at 100. These examples do not predict your exact price.',
+      'Lootbox tree — Refunds and choice changes are free. Lootbox points stay on that tree.',
+      'Channel Points — A refunded redemption gives back Channel Points. It does not grant a passive Refund Point or restore a free Charge.'
+    ]}],
+    related:['keyword-gold','keyword-refund-point','item-regret','guide-passives','guide-lootbox','keyword-refund','keyword-surpassing','passive-a12111','building-vendor'],
+    tags:['respec cost','refund cost','gold refund','respec price','how much gold','earn gold','gold gained','gold farming','refund points','reset passives','sale prices']
+  },
+  {
     id:'guide-passives',category:'Guides',title:'How passives work',badge:'Build planning',
     summary:'Most passives apply automatically once allocated. Some grant a chat command, offer a choice or work only under a condition.',
     steps:[
@@ -63,7 +101,7 @@ globalThis.POTC_WIKI_GUIDES = [
       'Hoarder adds 1 percentage point of refund chance per two Charges. With five Charges, that gives two full pairs and a 2% bonus.',
       'Only eligible Channel Points redemptions can be refunded. Spending a free Charge does not roll that refund chance. Hoarder has no chat command.'
     ]}],
-    related:['passive-a63738','passive-nt_charge_pick_1','keyword-refund-point','keyword-allocate','keyword-charge','keyword-refund','guide-lootbox'],
+    related:['guide-gold','passive-a63738','passive-nt_charge_pick_1','keyword-refund-point','keyword-allocate','keyword-charge','keyword-refund','guide-lootbox'],
     tags:['build','how to allocate','respec','refund','example','passive skill points']
   },
   {
@@ -85,7 +123,8 @@ globalThis.POTC_WIKI_GUIDES = [
       'Check the Lootbox Tree before opening a box. The passives you have when you open it determine what bonuses apply.',
       'Start at The Sapling. Spend Lootbox Tree Points on connected passives in an unlocked stage. You can refund them and change choices for free.',
       'Open Lootboxes on the Loot Pile and collect the drops. Item level follows the level at which you earned the box, capped at 85.',
-      'Import a character in the builder to see your current stage, completed milestones and available choices under Character.'
+      'Import a character and open Lootbox tree → Goals → Remaining. Check the next point goal separately from the next growth stage. Reaching a stage unlocks paths and does not by itself grant a point.',
+      'Preview a new stage or another point to try different routes. These changes affect the local plan only.'
     ],
     related:['building-lootbox_tree','loot-sapling','keyword-quest-loot','keyword-natty-loot','item-lootbox','keyword-lootbox-tree-point'],
     tags:['boxes opened','growth','milestones','lootbox points','unlock','stage 2','stage 3','stage 4','stage 5']

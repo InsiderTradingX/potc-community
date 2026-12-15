@@ -42,7 +42,7 @@
       baselineIds:baseline?.ids || [],
       baselineChoices:baseline?.choices || {},
       availablePoints:baseline?.points ?? 0,
-      itemGrantedBy:baseline?.itemGrantedBy, socketedJewels:baseline?.socketedJewels,
+      refunds:baseline?.refunds, itemGrantedBy:baseline?.itemGrantedBy, socketedJewels:baseline?.socketedJewels,
       onImport:() => byId('file').click(),
       onBrowseLoot() {
         location.hash = 'character';
@@ -115,7 +115,7 @@
     const c = e.detail;
     showLootbox(c);
     if (!c) { startReference(); return; }
-    try { mount(c.pack,{ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints,itemGrantedBy:c.itemGrantedBy,socketedJewels:c.socketedJewels}); }
+    try { mount(c.pack,{refunds:c.refunds,ids:c.allocated,choices:c.choices,points:c.available,challengePoints:c.challengePoints,itemGrantedBy:c.itemGrantedBy,socketedJewels:c.socketedJewels}); }
     catch (error) {
       startReference();
       byId('status').textContent = 'Character loaded for analysis. Its passive tree could not be opened: '+error.message;

@@ -103,6 +103,53 @@ def check(browser, width):
     search.fill('<test>zz-unknown-entry-zz')
     expect(loc('.wk-empty')).to_be_visible()
     assert not loc('#wk-main test').count()
+    open_entry('codeword','building-giveaway_booth')
+    expect(loc('.wk-summary')).to_contain_text('Timeout')
+    expect(loc('.wk-steps')).to_contain_text('24 hours')
+    assert not loc('.wk-command').count()
+    open_entry('respec cost','guide-gold')
+    expect(loc('.wk-summary')).to_contain_text('quote can differ')
+    open_entry('gear upgrades','guide-gear')
+    expect(loc('.wk-steps')).to_contain_text('Try swap')
+    # Minimal synthetic state. No account, private inventory or equipment rolls.
+    page.evaluate("""() => {
+        POTCWiki.setSnapshot({
+          summary:{unlocks:['feature:farkle','feature:marble_lab','feature:marble_artisan','feature:mtx_lab','customize_chat:font','customize_chat:nameColor']},
+          tree:{gold:88,respecPoints:2,goldRespecPrice:17,state:{}},
+          equipment:{equipped:{feet:'test-boots'},inventory:{tabs:[{items:[
+            {itemInstance:{id:'test-boots',templateId:'buggy_booster_boots'}},
+            {itemInstance:{id:'test-unknown',templateId:'coinflip_cleer_ring',unidentified:true}},
+            {itemInstance:{id:'test-scroll',templateId:'wisdom',stackCount:9}}
+          ]}]}}
+        });
+        location.hash='#wiki/items';
+    }""")
+    loc('.wk-owned').click()
+    expect(loc('.wk-result')).to_have_count(1)
+    expect(loc('.wk-stock')).to_have_text('9 in your Stash')
+    loc('.wk-result').click()
+    expect(loc('.wk-local')).to_contain_text('9 in your Stash')
+    loc('.wk-back').click()
+    expect(loc('.wk-owned')).to_have_attribute('aria-pressed','true')
+    fits()
+    page.evaluate("location.hash='#wiki/equipment'")
+    expect(loc('.wk-owned')).to_have_text('My gear')
+    loc('.wk-owned').click()
+    expect(loc('.wk-result')).to_have_count(1)
+    expect(loc('.wk-stock')).to_have_text('1 equipped')
+    fits()
+    open_entry('respec cost','guide-gold')
+    expect(loc('.wk-local')).to_contain_text('17 Gold')
+    open_entry('MTX Lab','building-mtx_lab')
+    expect(loc('.wk-local')).to_contain_text('Chat Flair')
+    open_entry('Pawn Shop','building-pawn_shop')
+    expect(loc('.wk-local')).to_contain_text('Pawn Artisan')
+    open_entry('Gamba Hut','building-gamba_hut')
+    expect(loc('.wk-local')).to_contain_text('Unlocked in your Hideout')
+    page.evaluate("() => { POTCWiki.setSnapshot(null); location.hash='#wiki/items'; }")
+    expect(loc('.wk-result')).to_have_count(24)
+    assert not loc('.wk-owned,.wk-stock,.wk-local').count()
+    assert page.evaluate('POTCWorkbench.getPlan()')==original
     assert page.evaluate('localStorage.length===0')
     assert not errors, errors
     ctx.close()

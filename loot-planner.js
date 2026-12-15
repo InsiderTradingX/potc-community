@@ -5,8 +5,8 @@
   const el=id=>document.getElementById('lt-'+id);
   const view=document.getElementById('loot-view'),panel=el('panel'),search=el('search'),results=el('results');
   const full=E.preset(true),fresh=E.preset(),tabs=['inspect','goals','effects'];
-  let plan=full,imported=null,scratch=null,selected=null,tab='goals',picks={},via=null;
-  let undo=[],redo=[],matches=[];
+  let plan=full,imported=null,stash=null,scratch=null,selected=null,tab='goals',picks={},via=null;
+  let undo=[],redo=[],matches=[],remainingOnly=false;
   const getPlan=()=>E.validate(plan);
   const pointText=n=>n+' point'+(n===1?'':'s');
   const title=x=>x.slice(0,1).toUpperCase()+x.slice(1);
@@ -32,7 +32,9 @@
     if(record&&!same(next,plan)){
       undo.push(plan);if(undo.length>100)undo.shift();redo=[];
     }
-    plan=next;picks={};via=null;
+    // Previewing a stage or goal should keep choices made along a pending route.
+    if(!selected||!same(plan.nodes,next.nodes)){picks={};via=null;}
+    plan=next;
     clearFragment();notify(message);render();
   }
   function change(make,message){
@@ -95,25 +97,127 @@
     const removed=E.removed(plan,id);
     change(()=>E.refund(plan,id),'Refunded '+pointText(removed.length)+' from '+E.name(id)+'.');
   }
+  // Guide destinations are fixed game articles. Goal checks are always explicit.
+  const goalLinks={
+    deed_all_slots_equipped:['Equipment','keyword-equipment'],
+    deed_items_salvaged:['Salvage Bench','building-salvage_bench'],
+    deed_currency_used:['Currency','keyword-tag-currency'],
+    deed_divine_used:['Divine Orb','item-divine'],
+    deed_rune_socketed:['Rune sockets','keyword-socket'],
+    deed_items_combined:['Combinator Bench','building-combinator_bench'],
+    deed_items_gambled:['Coffee Guy','building-vendor'],
+    deed_farkle_won:['Gamba Hut','building-gamba_hut'],
+    deed_farkle_high_bet:['Farkle','keyword-farkle'],
+    deed_race_top:['Pawn Race','keyword-marble-race'],
+    found_rare:['Rare items','keyword-rare'],
+    found_unique:['Unique items','keyword-unique'],
+    found_3_uniques:['Unique items','keyword-unique']
+  };
+  function goalHint(id){
+    if(id==='found_3_uniques')return 'Repeat drops of the same Unique only count once.';
+    if(!stash||!imported||!same(plan,imported))return '';
+    const amount=(n,label)=>n+' '+label+(n===1?'':'s');
+    const stock=(orb,name)=>amount(orb.count,name)+' · '+
+      (orb.targets===null?'targets unknown':amount(orb.targets,'eligible target'));
+    if(id==='deed_divine_used'&&stash.divine){
+      return 'Stash · '+stock(stash.divine,'Divine Orb')+'. Rerolls can lower values. Review targets in Character → Crafting before spending.';
+    }
+    if(id==='deed_rune_socketed'&&stash.runes){
+      const add=stash.master?' '+stock(stash.master,'Master Orb')+'. One orb adds one socket.':'';
+      return 'Stash · '+amount(stash.runes,'Rune')+'. Use an empty socket. Replacing a Rune destroys it.'+add;
+    }
+    return '';
+  }
+  function previewBoxes(count){
+    const unit=count===1?'Lootbox':'Lootboxes';
+    change(()=>E.progress(plan,{boxes:count}), 'Previewing '+count+' opened '+unit+'. Undo to return to the previous plan.');
+  }
+  function thresholds(stage,point){
+    if(!stage&&!point)return;
+    const group=element('div','lt-thresholds');
+    for(const step of [stage,point].filter(Boolean).sort((a,b)=>a.boxes-b.boxes)){
+      const b=button('',()=>previewBoxes(step.boxes));
+      const k=step.stage?'Stage '+step.stage:'+'+pointText(step.points);
+      b.append(element('strong','',k+' at '+step.boxes),element('span','',step.remaining+' more '+(step.remaining===1?'box':'boxes')));
+      b.title='Preview opening '+step.remaining+' more '+(step.remaining===1?'Lootbox':'Lootboxes');
+      b.setAttribute('aria-label','Preview '+k+' at '+step.boxes+' '+(step.boxes===1?'Lootbox':'Lootboxes'));
+      group.append(b);
+    }
+    panel.append(group);
+  }
   function goals(){
     const h=element('div','lt-panel-head');
+    const remaining=E.milestones.length-plan.goals.length;
     h.append(element('h2','', 'Goals'),element('span','lt-count',plan.goals.length+' of '+E.milestones.length+' reached'));
-    panel.append(h,element('p','lt-sub',el('setup').value==='full'?
-      'All goals are checked for planning. Choose Fresh tree or import a character to track your own progress.':
-      'Each goal gives one point. Box goals update the number opened and your stage.'));
+    panel.append(h);
+    const {stage,point}=E.outlook(plan);
+    const note=el('setup').value==='full'?'All goals are checked for planning. Choose Fresh tree or import a character to track your own progress.':
+      stage||point?'Preview what opens next. Stages unlock branches. Each goal earns one point.':
+      'Each completed goal earns one point.';
+    panel.append(element('p','lt-sub',note));
+    thresholds(stage,point);
+    const filters=element('div','lt-filters');
+    for(const [mode,text] of [[false,'All goals'],[true,'Remaining ('+remaining+')']]){
+      const b=button(text,()=>{
+        remainingOnly=mode;
+        drawPanel();
+        el(mode?'remaining':'all').focus({preventScroll:true});
+      });
+      b.id=mode?'lt-remaining':'lt-all';
+      b.setAttribute('aria-pressed',String(mode===remainingOnly));
+      filters.append(b);
+    }
+    panel.append(filters);
+    if(!remaining&&remainingOnly){
+      panel.append(element('p','lt-owned','All goals are checked. Choose All goals to adjust your plan.'));
+      return;
+    }
     const list=element('div','lt-goal-list');
-    for(const m of E.milestones){
+    function add(m){
+      const row=element('div','lt-goal-row');
       const label=element('label','lt-goal');
       const c=element('input');c.type='checkbox';c.checked=plan.goals.includes(m.id);c.dataset.goal=m.id;
       c.onchange=()=>{
         const offset=panel.scrollTop;
+        const next=c.closest('.lt-goal-row').nextElementSibling?.querySelector('input')?.dataset.goal;
         change(()=>E.toggle(plan,m.id,c.checked));
         panel.scrollTop=offset;
+        if(remainingOnly&&plan.goals.includes(m.id)){
+          (panel.querySelector('[data-goal="'+next+'"]')||el('remaining')).focus({preventScroll:true});
+        }
       };
       const t=element('span','',m.line);
       if(m.boxes&&!c.checked)t.append(element('small','', ' ('+plan.boxes+' of '+m.boxes+')'));
-      label.append(c,t,element('span','lt-award','+'+m.points));list.append(label);
+      label.append(c,t,element('span','lt-award','+'+m.points));row.append(label);
+      if(remainingOnly&&!m.boxes){
+        const guide=goalLinks[m.id]||(m.id.startsWith('found_')?['Orb guide','item-'+m.id.slice(6)]:null);
+        const hint=goalHint(m.id);
+        if(hint)row.append(element('small','lt-goal-hint',hint));
+        if(guide){
+          const guideLink=link(guide[0]+' →','#wiki/'+guide[1]);
+          guideLink.setAttribute('aria-label',guide[0]+' · '+m.line);
+          row.append(guideLink);
+        }
+      }
+      list.append(row);
     }
+    if(remainingOnly){
+      const left=E.milestones.filter(m=>!plan.goals.includes(m.id));
+      for(const [label,test] of [
+        ['Actions',m=>m.id.startsWith('deed_')],
+        ['Find in a Lootbox',m=>m.id.startsWith('found_')],
+        ['Open Lootboxes',m=>m.boxes]
+      ]){
+        const group=left.filter(test);
+        if(group.length){
+          list.append(element('h3','lt-kicker',label));
+          if(label==='Find in a Lootbox'&&plan.nodes.includes('keystone_armourer')&&group.some(m=>m.id.includes('unique'))){
+            list.append(element('p','lt-alert','The Armourer prevents Unique drops. Refund it before trying to find a Unique item.'));
+          }
+          group.forEach(add);
+        }
+      }
+    }else E.milestones.forEach(add);
     panel.append(list);
   }
   function effects(){
@@ -190,7 +294,9 @@
       if(r.reason){
         panel.append(element('p','lt-alert',r.reason));
         if(!plan.built||E.stats(plan).stage<n.stage){
-          panel.append(button('Preview stage '+n.stage,()=>setStage(n.stage),'lt-dest'));
+          panel.append(button('Preview stage '+n.stage,()=>change(()=>E.progress(plan,{
+            boxes:Math.max(plan.boxes,E.cutoff(n.stage)),built:true
+          })),'lt-dest'));
         }else panel.append(button('View goals',()=>switchTo('goals'),'lt-dest'));
       }
       if(n.needs?.length>1){
@@ -240,6 +346,7 @@
   el('boxes').onchange=e=>change(()=>E.progress(plan,{boxes:e.target.valueAsNumber}));
   el('boxes').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
   el('setup').onchange=e=>{
+    remainingOnly=e.target.value==='character'&&imported&&imported.goals.length<E.milestones.length;
     if(e.target.value==='full')change(()=>E.validate({...full,nodes:plan.nodes,choices:plan.choices}));
     else if(e.target.value==='fresh')commit(fresh);
     else if(e.target.value==='character'&&imported)commit(imported);
@@ -296,7 +403,7 @@
   document.addEventListener('pointerdown',e=>{if(!results.hidden&&!finder.contains(e.target))dismiss();});
   function loadPlan(p){
     const safe=E.validate(p);
-    selected=null;tab='goals';dismiss();map.fit();commit(safe);
+    selected=null;tab='goals';remainingOnly=false;dismiss();map.fit();commit(safe);
   }
   const library=POTCLootLibrary.mount({getPlan,validate:E.validate,loadPlan,notify});
   el('library').onclick=()=>library.open();
@@ -316,7 +423,7 @@
       try{
         const next=E.read(hash);
         if(!same(next,plan))undo.push(plan);
-        redo=[];plan=next;picks={};via=null;selected=null;tab='goals';
+        redo=[];plan=next;picks={};via=null;selected=null;tab='goals';remainingOnly=false;
         notify();dismiss();map.fit();render();
       }catch(e){notify('Could not open this build. '+e.message,true);}
     }else if(hash.startsWith('#loot/')){
@@ -329,15 +436,17 @@
   window.addEventListener('potc-character-change',e=>{
     const c=e.detail;
     if(scratch){
-      ({plan,undo,redo,selected,tab,picks,via}=scratch);
+      ({plan,undo,redo,selected,tab,picks,via,remainingOnly}=scratch);
       scratch=null;
     }
-    imported=null;el('imported').hidden=true;clearFragment();notify();
+    imported=null;stash=null;el('imported').hidden=true;clearFragment();notify();
     if(c?.lootbox?.state){
       try{
         imported=E.fromCharacter(c.lootbox,c.pack?.version);
-        scratch={plan,undo,redo,selected,tab,picks,via};
+        stash=c.lootHints;
+        scratch={plan,undo,redo,selected,tab,picks,via,remainingOnly};
         plan=imported;undo=[];redo=[];picks={};via=null;selected=null;tab='goals';
+        remainingOnly=imported.goals.length<E.milestones.length;
         el('imported').hidden=false;
       }catch(error){notify('Kept your standalone plan. '+error.message,true);}
     }else if(c)notify('No Lootbox progress in this file. Showing your standalone plan.');

@@ -90,3 +90,11 @@
 .wk-local{padding:10px 13px;margin:0 0 14px;display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px;background:#182e29;border-left:2px solid #7acfaf;color:#c5ebde;font-size:14px}
 .wk-local strong{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--wk-teal)}
 @media(max-width:700px){.wk-local{order:-1;margin:0}}
+
+/* Only show ownership filters for a loaded character. */
+.wk .wk-owned{padding:7px 11px;min-height:36px;border-color:#4f5b57;background:#1d2525;font-weight:550;font-size:13px}
+.wk .wk-owned[aria-pressed=true]{border-color:#7bc6ad;color:var(--wk-teal);background:#1c3930}
+.wk .wk-owned[aria-pressed=true]::before{content:'✓ ';font-weight:700}
+.wk .wk-stock{color:var(--wk-teal);font-size:12px}
+.wk .wk-feature{min-height:54px}
+.wk a.wk-cta{color:#201c14;justify-content:center;border-radius:5px;text-align:center;width:fit-content}

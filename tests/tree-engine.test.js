@@ -98,8 +98,8 @@ test('looking at a refund reports exactly how many nodes would detach and never 
   p.allocate('b');assert.equal(p.refundInfo('a').ok,true);
 });
 
-test('2.5.80 level-ups award two points through 5 and never count bonuses',()=>{
-  assert.equal(T.CURRENT,'2.5.80+eb92dfe34b');
+test('2.5.82 level-ups award two points through 5 and never count bonuses',()=>{
+  assert.equal(T.CURRENT,'2.5.82+f4fecd9f99');
   for(const [level,want] of [[1,0],[2,2],[5,8],[6,9],[27,30],[100,103],[1.5,null],[0,null],[101,null]])
     assert.equal(T.levelPoints(level,T.CURRENT),want);
   assert.equal(T.levelPoints(6,'2.5.71+39648f11f9'),null);
@@ -130,17 +130,29 @@ test('only audited legacy builds migrate, with every node and choice revalidated
   assert.deepEqual(T.importPlan(T.normalize({...globalThis.POTC_TREE_DATA,nodes:without}),current).exportPlan(),current);
 });
 
-test('equivalent 2.5.80 builds support two-way plan imports and keep source versions',()=>{
+test('verified 2.5.80–82 trees share plans and level budgets without changing the original build',()=>{
   require('../tree-data.js');
-  const from=T.normalize(globalThis.POTC_TREE_DATA);
-  const version='2.5.80+7324ea71c7', to=T.normalize({...globalThis.POTC_TREE_DATA,version});
-  assert.equal(T.levelPoints(27,version),30);
-  const before=T.createPlan(from,{budget:5});
+  const data=globalThis.POTC_TREE_DATA;
+  assert.equal(T.CURRENT,data.version);
+  const versions=['2.5.80+eb92dfe34b','2.5.80+7324ea71c7','2.5.81+94111d4f1a',T.CURRENT];
+  // Character exports omit the two unfinished reward nodes and their adjacent edges.
+  const playable=new Set(data.nodes.filter(n=>!n.placeholder).map(n=>n.id));
+  const nodes=data.nodes.filter(n=>playable.has(n.id)).map(n=>({...n,edges:n.edges.filter(id=>playable.has(id))}));
+  assert.equal(nodes.length,1180);
+  const reference=T.normalize(data), before=T.createPlan(reference,{budget:5});
   assert(before.allocate('nt_charge_pick_1').ok);
   assert(before.setChoice('nt_charge_pick_1','tts').ok);
-  const source=before.exportPlan(),copy=T.importPlan(to,source).exportPlan();
-  assert.equal(source.version,T.CURRENT);
-  assert.equal(copy.version,version);
-  assert.deepEqual(T.importPlan(from,copy).exportPlan(),source);
-  assert.throws(()=>T.importPlan(to,{...source,version:'2.5.80+unverified'}),/matching version/);
+  const source=before.exportPlan();
+  for(const version of versions){
+    const target=T.normalize({...data,nodes,version});
+    assert.equal(T.levelPoints(27,version),30);
+    assert.equal(T.levelPoints(31,version),34);
+    const copy=T.importPlan(target,source).exportPlan();
+    assert.deepEqual(copy,{...source,version});
+    assert.equal(source.version,T.CURRENT);
+    assert.deepEqual(T.importPlan(reference,copy).exportPlan(),source);
+    for(const v of versions)assert(T.compatibleVersion(version,v));
+    assert.throws(()=>T.importPlan(target,{...source,choices:{nt_charge_pick_1:'missing'}}),/choice/);
+    assert.throws(()=>T.importPlan(target,{...source,version:version.split('+')[0]+'+unverified'}),/matching version/);
+  }
 });

@@ -100,10 +100,10 @@ test('61 item templates resolve to 59 articles with a single Orb of Annulment', 
   assert.equal(db.search('Orb of Annulment', 'Items').filter(row => row.title === 'Orb of Annulment').length, 1);
 });
 
-test('Hideout and its twelve buildings document access, prices, timing and upgrades', () => {
+test('Hideout and its thirteen buildings document access, prices, timing and upgrades', () => {
   const buildings = db.pools.get('Buildings');
-  assert.equal(buildings.length, 13);
-  assert.equal(facts(entry('building-hideout')).Plots, '12');
+  assert.equal(buildings.length, 14);
+  assert.equal(facts(entry('building-hideout')).Plots, '13');
   for (const row of buildings) {
     assert.ok(row.steps.length && facts(row).Open, row.id);
     if (row.id === 'building-hideout') continue;
@@ -165,4 +165,50 @@ test('exact titles and commands lead to usable articles across case, spacing and
   assert.equal(db.search('ban armor')[0], db.search('Ban Armour')[0]);
   assert.deepEqual(db.search('Hoarder', 'Buildings'), []);
   assert.deepEqual(db.search('no_such_wiki_example_90632'), []);
+});
+
+test('the booth keeps the codeword out of Twitch chat and separates both giveaway types', () => {
+  const booth = entry('building-giveaway_booth');
+  const garry = entry('item-giveaway_garry');
+  assert.equal(db.search('codeword')[0],booth);
+  assert.equal(db.search('giveaway')[0],booth);
+  assert.equal(db.search('Pawn Shop')[0],entry('building-pawn_shop'));
+  assert.equal(db.search('!giveaway')[0],garry);
+  assert.deepEqual(commands(booth.id),[]);
+  assert.match(booth.summary,/chat deletes your message and gives you a Timeout/);
+  assert.match(booth.steps.join(' '),/Reveal Code.*24 hours/);
+  assert.match(facts(booth)['Build cost'],/0 Gold/);
+  assert.match(facts(booth).Odds,/Equal/);
+  assert.ok(db.related(garry).includes(booth));
+  assert.ok(db.related(booth).includes(garry));
+});
+
+test('Gold rules distinguish sales from drop bonuses and flag the separate in-game quote', () => {
+  const gold=entry('guide-gold');
+  assert.equal(db.search('respec cost')[0],gold);
+  assert.ok(db.related(entry('keyword-refund-point')).includes(gold));
+  assert.match(details(entry('keyword-gold')).join(' '),/watching, Media and Lootboxes, not from selling/);
+  assert.match(details(entry('keyword-refund-point')).join(' '),/2 Gold at Level 1, 10 at Level 20, 40 at Level 60 and 80 at Level 100/);
+  assert.match(gold.summary,/quote can differ/);
+  assert.match(details(gold).join(' '),/Lootbox tree.*free/);
+  const gear = entry('guide-gear');
+  assert.equal(db.search('gear upgrades')[0],gear);
+  assert.match(gear.steps.join(' '),/both ring slots/i);
+  assert.match(details(gear).join(' '),/stays equipped but grants nothing/);
+});
+
+test('wiki inventory counts separate equipped, socketed and stashed copies, hiding unidentified templates', () => {
+  const row = (id,templateId,props={})=>({itemInstance:{id,templateId,...props}});
+  const snap = {equipment:{equipped:{feet:'worn'},inventory:{tabs:[{items:[
+    row('worn','boot',{rareName:'hidden'}),row('other','boot'),row('unknown','secret',{unidentified:true}),
+    row('one','wisdom',{stackCount:3}),row('two','wisdom',{stackCount:4}),
+    row('three','prefix_annulment'),row('four','suffix_annulment'),row('socketed','jewel')
+  ]}]}},tree:{state:{socketedJewels:{example:{templateId:'jewel',id:'socketed'}}}}};
+  const counts=POTCWikiIndex.inventoryCounts(snap);
+  assert.equal(counts.size,4);
+  assert.deepEqual(counts.get('gear-boot'),{equipped:1,stash:1,socketed:0});
+  assert.deepEqual(counts.get('gear-jewel'),{equipped:0,stash:0,socketed:1});
+  assert.equal(counts.get('item-wisdom').stash,7);
+  assert.equal(counts.get('item-annulment').stash,2);
+  assert.doesNotMatch(JSON.stringify([...counts]),/hidden|secret|worn|unknown/);
 });

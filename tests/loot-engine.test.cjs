@@ -5,6 +5,7 @@ const {create} = require('../loot-engine.js');
 require('../lootbox-data.js');
 const data = globalThis.POTC_LOOTBOX_DATA;
 const tree = create(data);
+const versions = ['2.5.80+eb92dfe34b','2.5.80+7324ea71c7','2.5.81+94111d4f1a','2.5.82+f4fecd9f99'];
 const fresh = () => tree.preset();
 const full = () => tree.preset(true);
 const mettle = {favoured_mettle:'life', shunned_mettle:'mana', forsaken_mettle:'attribute'};
@@ -177,7 +178,7 @@ test('share links reject stale versions, truncated IDs, invalid masks, picks and
 
 test('plan validation only permits verified versions, legal progress, allocations and choices', () => {
   const p = full();
-  for (const version of ['2.5.80+eb92dfe34b','2.5.80+7324ea71c7']) {
+  for (const version of versions) {
     assert.deepEqual(tree.validate({...p, version}), p);
   }
   for (const change of [{version:'2.5.80+unknown'}, {version:'2.5.81'}, {format:'potc-loot-v2'},
@@ -196,7 +197,7 @@ test('character projection checks version, stage, points and connectivity and ke
   const state = {stage:2, allocations:['sapling','coin_slot'], milestones:['boxes_1','boxes_5'], extra:42};
   const source = {state, boxesOpened:10, availablePoints:1, earnedPoints:2, extra:true};
   const expected = tree.allocate(tree.progress(fresh(), {boxes:10}), 'coin_slot');
-  for (const version of ['2.5.80+eb92dfe34b','2.5.80+7324ea71c7']) {
+  for (const version of versions) {
     assert.deepEqual(tree.fromCharacter(source, version), expected);
   }
   assert.throws(() => tree.fromCharacter(source, '2.5.80+unknown'));
@@ -205,4 +206,31 @@ test('character projection checks version, stage, points and connectivity and ke
     {state:{...state, allocations:['loose_orbs_1']}}, {state:{...state, milestones:null}}]) {
     assert.throws(() => tree.fromCharacter({...source, ...change}, data.version));
   }
+});
+
+test('next box goal and next stage can occur in either order without changing a plan', () => {
+  const before = tree.progress(fresh(), {boxes:72});
+  assert.deepEqual(tree.outlook(before), {
+    stage:{stage:4, boxes:75, remaining:3},
+    point:{points:1, boxes:90, remaining:18}
+  });
+  const during = tree.progress(before,{boxes:80});
+  assert.deepEqual(tree.outlook(during), {
+    stage:{stage:5, boxes:150, remaining:70},
+    point:{points:1, boxes:90, remaining:10}
+  });
+  const late = tree.progress(before, {boxes:150});
+  assert.deepEqual(tree.outlook(late), {stage:null, point:{points:1, boxes:175, remaining:25}});
+  assert.deepEqual(tree.outlook(full()), {stage:null,point:null});
+  assert.equal(tree.outlook(tree.progress(before, {built:false})).stage, null);
+  assert.equal(before.boxes, 72);
+});
+
+test('a locked route deducts intervening opening rewards from the projected point deficit', () => {
+  const p = tree.progress(fresh(), {boxes:80});
+  const s = tree.route(p,'keystone_hoarder');
+  assert.equal(s.cost, 8);
+  assert.match(s.reason,/150 Lootboxes.*70 more.*2 more points/);
+  assert.equal(tree.stats(p).left, 5);
+  assert.doesNotMatch(tree.route(tree.progress(full(),{boxes:80}),'keystone_hoarder').reason,/more points/);
 });

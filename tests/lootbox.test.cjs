@@ -45,3 +45,26 @@ test('historical definitions and choice state come from the same snapshot', () =
   assert.equal(m.choices.standing_order, 'bulk');
   assert.ok(m.done.has('boxes_1'));
 });
+
+test('unfinished goals use only stash counts, verified Rune types and de-duplicated target lists', () => {
+  const instances=[
+    {id:'a',templateId:'divine',stackCount:2},
+    {id:'b',templateId:'divine'},
+    {id:'c',templateId:'master',stackCount:4},
+    {id:'d',templateId:'rune_of_tts',stackCount:2},
+    {id:'e',templateId:'announcement_rune',stackCount:10},
+    {id:'d',templateId:'rune_of_tts',stackCount:2}
+  ];
+  const inventory={tabs:[{items:instances.map(itemInstance=>({itemInstance}))}]};
+  const craftTargets={a:['helm','shoes'],b:['helm','ring'],c:[]};
+  const pack={runes:{rune_of_tts:{}}};
+  const {hints}=globalThis.POTCLootbox;
+  assert.deepEqual(hints({inventory,craftTargets},pack),{
+    divine:{count:3,targets:3},master:{count:4,targets:0},runes:2
+  });
+  const missing=hints({inventory,craftTargets:{a:craftTargets.a}},pack);
+  assert.equal(missing.divine.targets,null);
+  assert.equal(missing.master.targets,null);
+  assert.deepEqual(hints({inventory:{tabs:[]}},pack),{divine:null,master:null,runes:0});
+  assert.equal(hints({},pack),null);
+});
