@@ -2,13 +2,27 @@
 
 [**Open the passive tree planner**](https://insidertradingx.github.io/potc-community/) · [**Lootbox tree**](https://insidertradingx.github.io/potc-community/#loot) · [**Game Wiki**](https://insidertradingx.github.io/potc-community/#wiki) · [Download the Chrome companion](https://github.com/InsiderTradingX/potc-community/releases/download/v0.3.0/POTC_Companion_Chrome_v03.zip)
 
-An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.8.0 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+An unofficial, local-first build planner for **Path of Twitch Chat**. Community Edition 0.9.0 opens on the real passive tree. You can plan from the start node without an account or import your character to explore changes from its current allocation. Nothing you do in the planner spends in-game points or changes your character.
+
+## Experience gain · 0.9.0
+
+[Open the XP planner](https://insidertradingx.github.io/potc-community/?goal=xp#tree) or select **Experience gain** at the top of any tab. Choose **Standard** to return to the usual scoring controls.
+
+1. **Import character** to start with your points, gear and subscription. A matching league stats response in a local HAR can supply your Watch Streak. If it says **Unknown**, set it manually. Check **No timeout in 84h** only if you meet Good Behaviour’s condition.
+2. **Passive tree** highlights the proposed path in purple and XP rewards in mint. Use **View route** for the order, or select an XP milestone to plan future points. With one point missing and spare Refund Points, you can choose an eligible passive to replace. **Rebuild from start** compares a full reallocation, which may cost more refunds than you have. Check lost effects and equipment requirements. **Undo** restores the old allocation and budget together.
+3. **Stream settings** lets you model Sheep Farmer streams and opt into Content Window. The latter can hurt long sessions and persists for 48 hours after refunding. The session estimate assumes a new session with steady base XP, linear bonus changes and no penalties. Use the [XP guide](https://insidertradingx.github.io/potc-community/?goal=xp#wiki/guide-xp) for examples.
+4. [Character → Gear](https://insidertradingx.github.io/potc-community/?goal=xp#character/gear) compares identified equipment against the imported loadout. Preview the best verified combination and compare the defence and timeout changes. The optimizer flags incomplete searches at 1,200 combinations. **Crafting** checks rolls and reroll risks. **Timeouts** estimates the XP lost during a timeout. **Database** links to the matching rules and sources.
+5. The [Lootbox tree](https://insidertradingx.github.io/potc-community/?goal=xp#loot/xp) has no direct XP modifiers in 2.5.82. Choose a gear target to favor the relevant drops. **Community** can prepare a stat observation for a controlled comparison. Submission is always a separate action.
+
+The passive solver compares combinations of direct XP rewards at each point budget. It finds the minimum connected cost for each combination, counting shared travel once. With the same modeled XP, it prefers fewer points. It retains your current allocation unless you explicitly change it. It skips unrelated new keystones and point grants. The model excludes indirect leveling effects, jewels, unknown rolls, future timeouts and temporary buffs. The current gear search uses the character’s existing attributes. Recheck gear eligibility after a rebuild.
+
+Plans are simulations. XP settings and estimates stay in memory. A shared passive link contains the tree allocation, choices, budget and tree version. It omits the character, equipment, log and XP assumptions.
 
 ## Character and gear · 0.8.0
 
 [Import a character](https://insidertradingx.github.io/potc-community/#character) to see your actual equipment, goals, scoped redemption bonuses and distance to the next level.
 
-- In **Gear → Upgrade planner**, rank identified Stash items by **Weighted score** or **Timeout saved**. Change priorities, duration, penetration and shield charge. Try a swap, add another and check which attributes, defences and bonuses you gain or lose. A suggested pair appears if a combination beats the best eligible single swap. Pair search covers up to 60 ranked swaps. Each piece can occupy only one slot.
+- In **Gear → Upgrade planner**, rank identified Stash items by **Weighted score**, **Experience (XP)** or **Timeout saved**. Change priorities, duration, penetration and shield charge. Try a swap, add another and check which attributes, defences and bonuses you gain or lose. A suggested pair appears if a combination beats the best eligible single swap. Pair search covers up to 60 ranked swaps. Each piece can occupy only one slot.
 - The **Overview** compares individual swaps against your equipped items. Gear rows compare against your current preview. **Reset swaps** returns to the imported gear. Gear previews stay in memory, separate from the character export and tree plans.
 - Projected timeout lengths use evasion, resistance, shield and interpolated armour for ordinary timeouts. Full shield assumes a complete recharge. Current shield uses your captured pool up to the new maximum. Inactive pieces, unverified effects and interactions can change results. See [Which gear is an upgrade?](https://insidertradingx.github.io/potc-community/#wiki/guide-gear).
 - **Passives** links each suggested path to the interactive tree. Refund estimates use available Refund Points and the last Gold quote. The next in-game price can change.

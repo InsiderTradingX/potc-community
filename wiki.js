@@ -119,6 +119,13 @@
   function feature(id){
     const r=find(id),link=entry(id,'wk-feature');link.append(icon(r.category,20),el('span','',r.title),icon('next',16));return link;
   }
+  function xpShortcut(){
+    const link=entry('guide-xp','wk-xp-shortcut'), copy=el('div');
+    copy.append(el('span','wk-overline','Experience gain'),el('strong','',find('guide-xp').title),
+      el('span','',imported?.get('guide-xp')?'At import · '+imported.get('guide-xp'):'Check your Watch Streak, Session Bonus and XP penalties.'));
+    link.append(icon('Guides',23),copy,icon('next',18));
+    return link;
+  }
   function home(){
     const grid=el('div','wk-home'), left=el('div','wk-quick'),right=el('div','wk-picks');
     left.append(heading('Twitch chat shortcuts','All commands',url('commands')),el('p','wk-muted','Open a command to fill in the details, or copy the first part and finish it in Twitch chat.'));
@@ -127,7 +134,10 @@
     left.append(list);
     right.append(heading('Start here','All guides',url('guides')));
     const features=el('div','wk-features');
-    for(const id of ['guide-first','guide-items','guide-gear','guide-gold','guide-skipping','guide-passives'])features.append(feature(id));
+    const xp=window.POTCXP?.active?.();
+    features.append(feature('guide-first'));
+    if(!xp)features.append(feature('guide-xp'));
+    for(const id of ['guide-items','guide-gear','guide-gold','guide-skipping','guide-passives'])features.append(feature(id));
     right.append(features);
     const below=el('div','wk-explore');
     below.append(heading('Explore the Hideout','All buildings',url('buildings')));
@@ -140,6 +150,7 @@
     }
     below.append(tiles);
     grid.append(left,right,below);main.replaceChildren(grid);
+    if(xp)main.prepend(xpShortcut());
   }
   // A command with arguments initially copies just the usable prefix.
   function commandBox(c){
@@ -231,6 +242,17 @@
       if(message)for(const key of keys)lines.set(key,message);
     }
     const tree=s.tree||{},wallet=tree.gold??s.summary?.gold,refunds=tree.respecPoints??s.summary?.respecPoints;
+    const {level,xp,subscriptionTier}=s.summary||{},curve=s.pack?.rules?.progression?.levelCurve;
+    const bonus=tree.derived?.experienceBps;
+    const next=number(level)&&number(curve?.[level])&&number(curve[level+1])&&
+      Number.isFinite(xp?.total)&&Number.isFinite(xp.current)&&xp.current>=0&&
+      Math.abs(xp.total-xp.current-curve[level])<.02&&curve[level+1]>xp.total;
+    note(['guide-xp','keyword-experience'],[
+      number(level)&&level>0&&'Level '+level,
+      next&&Number((curve[level+1]-xp.total).toFixed(2))+' XP to level '+(level+1),
+      Number.isSafeInteger(bonus)&&'Tree bonus '+(bonus>0?'+':'')+(bonus/100)+'%',
+      number(subscriptionTier)&&(subscriptionTier?'Subscribed':'Unsubscribed')
+    ]);
     note(['guide-gold','keyword-refund-point','item-regret'],[
       number(wallet)&&wallet+' Gold',
       number(refunds)&&refunds+' Refund Point'+(refunds===1?'':'s'),
@@ -310,6 +332,17 @@
     if(r.id==='guide-lootbox')left.append(a('#loot','wk-cta','Plan a Lootbox build'));
     if(r.id==='guide-gear')left.append(a('#character','wk-cta','Open Character'));
     if(r.id==='guide-gold')left.append(a('#tree','wk-cta','Open Passive tree'));
+    if(r.id==='guide-xp'){
+      const actions=el('div','wk-xp-actions');
+      for(const [hash,text] of [['#tree','Plan an XP route'],['#character/gear','Check XP gear'],['#loot/xp','Plan XP gear drops']]){
+        const link=a(hash,hash==='#tree'?'wk-cta':'wk-text-link',text);
+        link.addEventListener('click',e=>{
+          if(!(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))window.POTCXP?.set?.(true);
+        });
+        actions.append(link);
+      }
+      left.append(actions);
+    }
     if(r.commands?.length){
       left.append(el('h3','',r.badge==='Stash → Charge'?'Spend the Charge in Twitch chat':'Type in Twitch chat'));
       for(const c of r.commands)left.append(commandBox(c));
@@ -477,6 +510,9 @@
     else{previous=location.hash;main.replaceChildren();detail='';lastList=null;query.value='';}
   });
   window.addEventListener('potc-character-change',()=>{db=null;copyFeedback?.remove();copyFeedback=null;main.replaceChildren();lastList=null;if(target())draw();});
+  window.addEventListener('potc-xp-change',()=>{
+    if(target()&&db&&!detail&&!cat&&!query.value.trim())home();
+  });
   document.querySelector('.site-tabs a[data-view="wiki"]').addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     lastList=null;

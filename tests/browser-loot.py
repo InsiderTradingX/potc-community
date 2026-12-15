@@ -264,6 +264,63 @@ def check(browser, width):
     loc('.site-tabs [data-view=loot]').click()
     assert plan() == saved
     assert page.evaluate('localStorage.length') == 0
+
+    # XP mode targets equipment slots. A preview must never spend points.
+    loc('#xp-on').click()
+    expect(loc('#lt-xp')).to_have_attribute('aria-pressed', 'true')
+    expect(loc('#lt-xp-target')).to_have_value('bladed_gloves')
+    expect(loc('#lt-panel')).to_contain_text('0.5% to 1% increased XP')
+    expect(loc('#lt-panel')).to_contain_text('-12% to -6% Ban Resistance')
+    expect(loc('#lt-panel a[href="#character/gear"]')).to_be_visible()
+    expect(loc('#lt-panel a[href="#wiki/guide-xp"]')).to_be_visible()
+    assert plan() == saved
+    loc('#lt-reset').click()
+    expect(loc('.lt-node.preview')).to_have_count(5)
+    expect(loc('.lt-link.preview')).to_have_count(5)
+    expect(loc('#lt-xp-apply')).to_have_text('Apply both · 5 points')
+    fits()
+    loc('#lt-xp-apply').click()
+    assert plan()['choices'] == {'made_to_measure': 'gloves', 'outfitter': 'gear'}
+    assert len(plan()['nodes']) == 5
+    loc('#lt-xp-target').select_option('dog_tag')
+    expect(loc('#lt-panel')).to_contain_text('Historical item')
+    expect(loc('#lt-xp-apply')).to_have_text('Apply both · free')
+    loc('#lt-xp-apply').click()
+    assert plan()['choices'] == {'made_to_measure': 'jewelry', 'outfitter': 'jewelry'}
+    assert len(plan()['nodes']) == 5
+    loc('#lt-undo').click()
+    loc('#lt-undo').click()
+    loc('#lt-undo').click()
+    assert plan() == saved
+
+    # Stage locks, partial paths, missing points and conflicting keystones.
+    loc('#lt-xp-target').select_option('bladed_gloves')
+    loc('#lt-setup').select_option('fresh')
+    expect(loc('#lt-panel')).to_contain_text('Opens at 10 Lootboxes')
+    loc('#lt-panel .lt-dest').click()
+    expect(loc('#lt-xp-apply')).to_contain_text('2 points')
+    loc('#lt-xp-apply').click()
+    assert plan()['nodes'] == ['armoury_latch', 'spare_kit_1']
+    expect(loc('#lt-xp-apply')).to_have_count(0)
+    expect(loc('#lt-panel')).to_contain_text('Next box goal at 15')
+    loc('[data-xp-node=made_to_measure]').click()
+    expect(loc('[data-pick=made_to_measure][value=gloves]')).to_be_checked()
+    expect(loc('#lt-allocate')).to_be_disabled()
+    page.goto(ORIGIN + '#loot/xp')
+    expect(loc('#lt-xp')).to_have_attribute('aria-pressed', 'true')
+    loc('#lt-panel .lt-dest').click()
+    expect(loc('#lt-remaining')).to_have_attribute('aria-pressed', 'true')
+    loc('#lt-setup').select_option('full')
+    search('The Orb Hoarder')
+    loc('#lt-allocate').click()
+    loc('#lt-xp').click()
+    expect(loc('#lt-panel')).to_contain_text('prevents all Equipment drops')
+    expect(loc('#lt-xp-apply')).to_have_count(0)
+    fits()
+    blocked = plan()
+    loc('#xp-off').click()
+    expect(loc('#lt-xp')).to_be_hidden()
+    assert plan() == blocked
     assert not errors, errors
     page.context.close()
     print('PASS loot', width, 'px, routes, goals, choices, files, local saves and shared links.', flush=True)

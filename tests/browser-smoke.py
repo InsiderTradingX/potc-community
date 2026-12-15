@@ -76,6 +76,24 @@ def smoke(browser, viewport, mobile=False):
     assert page.locator('.lb-node:visible').get_attribute('open') is not None
     assert '+1% chance' in page.locator('.lb-node:visible').inner_text()
     page.locator('[data-view=tree]').click()
+    # Preview the fresh XP path, apply it as one change and restore the starting plan.
+    original = page.evaluate("POTCWorkbench.getPlan()")
+    assert page.locator("#xp-path").is_hidden()
+    page.locator("#xp-on").click()
+    assert page.locator("#xp-path").is_visible()
+    assert page.locator("#xp-streak").input_value() == ""
+    steps = page.locator(".xp-steps li").count()
+    assert 0 < steps <= original["budget"]
+    assert svg.locator("[data-xp=reward]").count() > 0
+    assert svg.locator("[data-xp=line]").count() == steps
+    assert page.evaluate("POTCWorkbench.getPlan()") == original
+    page.locator("#xp-apply").click()
+    assert svg.locator("[data-node].pt-allocated").count() == len(original["nodes"]) + steps
+    button("^Undo$").click()
+    assert page.evaluate("POTCWorkbench.getPlan()") == original
+    page.locator("#xp-off").click()
+    assert page.locator("#xp-path").is_hidden()
+    assert svg.locator("[data-xp]").count() == 0
     button('^Center on start').click()
     # Exercise keyboard-only planning on the real initial tree.
     svg.focus()

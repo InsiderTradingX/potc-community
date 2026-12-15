@@ -8,17 +8,19 @@
   <meta name="description" content="Plan Path of Twitch Chat passive and Lootbox trees, explore routes and compare passive modifiers before spending points in the game. Look up Twitch commands, item instructions and Hideout upgrades in the Game Wiki.">
   <title>Path of Twitch Building · Passive tree planner</title>
   <link rel="icon" type="image/svg+xml" href="compass.svg">
-  <link rel="stylesheet" href="character.css?v=0.8.0">
-  <link rel="stylesheet" href="shell.css?v=0.8.0">
-  <link rel="stylesheet" href="tree.css?v=0.8.0">
-  <link rel="stylesheet" href="build-library.css?v=0.8.0">
-  <link rel="stylesheet" href="bench.css?v=0.8.0">
-  <link rel="stylesheet" href="gear.css?v=0.8.0">
-  <link rel="stylesheet" href="loadout.css?v=0.8.0">
-  <link rel="stylesheet" href="wiki.css?v=0.8.0">
-  <link rel="stylesheet" href="lootbox.css?v=0.8.0">
-  <link rel="stylesheet" href="loot-library.css?v=0.8.0">
-  <link rel="stylesheet" href="loot-planner.css?v=0.8.0">
+  <link rel="stylesheet" href="character.css?v=0.9.0">
+  <link rel="stylesheet" href="shell.css?v=0.9.0">
+  <link rel="stylesheet" href="tree.css?v=0.9.0">
+  <link rel="stylesheet" href="build-library.css?v=0.9.0">
+  <link rel="stylesheet" href="bench.css?v=0.9.0">
+  <link rel="stylesheet" href="gear.css?v=0.9.0">
+  <link rel="stylesheet" href="loadout.css?v=0.9.0">
+  <link rel="stylesheet" href="wiki.css?v=0.9.0">
+  <link rel="stylesheet" href="lootbox.css?v=0.9.0">
+  <link rel="stylesheet" href="loot-library.css?v=0.9.0">
+  <link rel="stylesheet" href="loot-planner.css?v=0.9.0">
+  <link rel="stylesheet" href="xp-support.css?v=0.9.0">
+  <link rel="stylesheet" href="xp.css?v=0.9.0">
 </head>
 <body>
   <a class="skiplink" href="#main-content">Skip to planner</a>
@@ -26,7 +28,7 @@
     <div class="site-header-inner">
       <a class="site-brand" href="#tree" aria-label="Path of Twitch Building home">
         <img src="compass.svg" width="39" height="39" alt="">
-        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.8.0</span></span>
+        <span><span class="brand-name">Path of Twitch Building</span><span class="brand-edition">COMMUNITY EDITION <span> / </span> 0.9.0</span></span>
       </a>
       <nav class="site-tabs" aria-label="Workspace">
         <a href="#tree" data-view="tree" aria-current="page">Passive tree</a>
@@ -43,6 +45,15 @@
       </div>
     </div>
   </header>
+  <div id="xp-bar" aria-label="Build goal" role="group">
+    <span class="xp-label">Build goal</span>
+    <div class="xp-switch">
+      <button type="button" id="xp-off" aria-pressed="true">Standard</button>
+      <button type="button" id="xp-on" aria-pressed="false">Experience gain</button>
+    </div>
+    <span id="xp-status" hidden></span>
+    <a id="xp-guide" href="#wiki/guide-xp" hidden>XP guide ↗</a>
+  </div>
   <div class="global-status" role="status" id="status"></div>
   <main id="main-content" tabindex="-1">
     <div id="tree-view"><div id="visual-tree"><p class="tree-loading" role="status">Loading the passive tree…</p></div></div>
@@ -209,37 +220,41 @@
     </dialog>
   </template>
   <noscript>This planner needs JavaScript to draw the tree and calculate paths. No login is required.</noscript>
-  <script src="tree-engine.js?v=0.8.0"></script>
-  <script src="duration.js?v=0.8.0"></script>
-  <script src="jewel-data.js?v=0.8.0"></script>
-  <script src="jewel.js?v=0.8.0"></script>
-  <script src="bench.js?v=0.8.0"></script>
-  <script src="loadout.js?v=0.8.0"></script>
-  <script src="session-recap.js?v=0.8.0"></script>
-  <script src="gear.js?v=0.8.0"></script>
-  <script src="planner.js?v=0.8.0"></script>
-  <script src="tree-data.js?v=0.8.0"></script>
-  <script src="community.js?v=0.8.0"></script>
-  <script src="flag-effects.js?v=0.8.0"></script>
-  <script src="tree-ui.js?v=0.8.0"></script>
-  <script src="lootbox-data.js?v=0.8.0"></script>
-  <script src="lootbox.js?v=0.8.0"></script>
-  <script src="workbench.js?v=0.8.0"></script>
-  <script src="build-library.js?v=0.8.0"></script>
+  <script src="tree-engine.js?v=0.9.0"></script>
+  <script src="duration.js?v=0.9.0"></script>
+  <script src="jewel-data.js?v=0.9.0"></script>
+  <script src="jewel.js?v=0.9.0"></script>
+  <script src="bench.js?v=0.9.0"></script>
+  <script src="loadout.js?v=0.9.0"></script>
+  <script src="session-recap.js?v=0.9.0"></script>
+  <script src="xp-engine.js?v=0.9.0"></script>
+  <script src="xp-capture.js?v=0.9.0"></script>
+  <script src="xp-support.js?v=0.9.0"></script>
+  <script src="xp.js?v=0.9.0"></script>
+  <script src="gear.js?v=0.9.0"></script>
+  <script src="planner.js?v=0.9.0"></script>
+  <script src="tree-data.js?v=0.9.0"></script>
+  <script src="community.js?v=0.9.0"></script>
+  <script src="flag-effects.js?v=0.9.0"></script>
+  <script src="tree-ui.js?v=0.9.0"></script>
+  <script src="lootbox-data.js?v=0.9.0"></script>
+  <script src="lootbox.js?v=0.9.0"></script>
+  <script src="workbench.js?v=0.9.0"></script>
+  <script src="build-library.js?v=0.9.0"></script>
   <script src="tips.js?v=1"></script>
-  <script src="wiki-terms.js?v=0.8.0"></script>
-  <script src="wiki-commands.js?v=0.8.0"></script>
-  <script src="wiki-items.js?v=0.8.0"></script>
-  <script src="wiki-buildings.js?v=0.8.0"></script>
-  <script src="wiki-gear-data.js?v=0.8.0"></script>
-  <script src="wiki-gear.js?v=0.8.0"></script>
-  <script src="wiki-guides.js?v=0.8.0"></script>
-  <script src="wiki-index.js?v=0.8.0"></script>
-  <script src="wiki.js?v=0.8.0"></script>
-  <script src="loot-engine.js?v=0.8.0"></script>
-  <script src="loot-effects.js?v=0.8.0"></script>
-  <script src="loot-library.js?v=0.8.0"></script>
-  <script src="loot-map.js?v=0.8.0"></script>
-  <script src="loot-planner.js?v=0.8.0"></script>
+  <script src="wiki-terms.js?v=0.9.0"></script>
+  <script src="wiki-commands.js?v=0.9.0"></script>
+  <script src="wiki-items.js?v=0.9.0"></script>
+  <script src="wiki-buildings.js?v=0.9.0"></script>
+  <script src="wiki-gear-data.js?v=0.9.0"></script>
+  <script src="wiki-gear.js?v=0.9.0"></script>
+  <script src="wiki-guides.js?v=0.9.0"></script>
+  <script src="wiki-index.js?v=0.9.0"></script>
+  <script src="wiki.js?v=0.9.0"></script>
+  <script src="loot-engine.js?v=0.9.0"></script>
+  <script src="loot-effects.js?v=0.9.0"></script>
+  <script src="loot-library.js?v=0.9.0"></script>
+  <script src="loot-map.js?v=0.9.0"></script>
+  <script src="loot-planner.js?v=0.9.0"></script>
 </body>
 </html>

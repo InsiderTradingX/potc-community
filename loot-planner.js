@@ -23,6 +23,23 @@
   };
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const map=POTCLootMap.mount(E,{inspect,refund});
+  const xpTab=element('button','','XP gear');
+  xpTab.type='button';
+  xpTab.id='lt-xp';
+  el('inspect').before(xpTab);
+  tabs.unshift('xp');
+  let xpMode=!!window.POTCXP?.active(),previousTab=tab,targets=xpGear(),xpItem=targets[0];
+  if(xpMode)tab='xp';
+  window.addEventListener('potc-xp-change',()=>{
+    const on=!!window.POTCXP?.active();
+    if(on===xpMode)return;
+    xpMode=on;
+    if(on)switchTo('xp');
+    else{
+      if(location.hash==='#loot/xp')clearFragment();
+      switchTo(tab==='xp'?previousTab:tab);
+    }
+  });
 
   function clearFragment(){
     if(/^#loot[=/]/.test(location.hash))history.replaceState(null,'','#loot');
@@ -57,22 +74,26 @@
     el('meter').style.width=(!plan.built?0:s.next?100*(plan.boxes-floor)/(s.next-floor):100)+'%';
     el('undo').disabled=!undo.length;el('redo').disabled=!redo.length;
     el('reset').disabled=!s.spent;
-    map.render(plan,selected,picks,via);
     drawPanel(keepScroll);
   }
   function drawPanel(keepScroll=false){
+    xpTab.hidden=!xpMode;
+    if(tab==='xp'&&!xpMode)tab='goals';
+    if(tab!=='xp')map.render(plan,selected,picks,via);
     const offset=keepScroll?panel.scrollTop:0;
     const active=document.activeElement;
     const target=active?.dataset?.goal?'[data-goal="'+active.dataset.goal+'"]':active?.dataset?.pick?'[data-pick="'+active.dataset.pick+'"]:checked':null;
     for(const name of tabs)el(name).setAttribute('aria-pressed',String(name===tab));
     panel.replaceChildren();
-    if(tab==='goals')goals();
+    if(tab==='xp')xpPanel();
+    else if(tab==='goals')goals();
     else if(tab==='effects')effects();
     else inspector();
     panel.scrollTop=offset;
     if(target)panel.querySelector(target)?.focus({preventScroll:true});
   }
   function switchTo(name){
+    if(name==='xp'&&tab!=='xp'){previousTab=tab;map.fit();}
     tab=name;drawPanel();
   }
   for(const name of tabs)el(name).onclick=()=>switchTo(name);
@@ -83,7 +104,7 @@
     if(option&&!r.owned)picks[id]=option;
     if(option&&quick&&r.owned){change(()=>E.choose(plan,id,option));return;}
     if(quick&&!r.owned&&!r.reason&&r.required.every(k=>picks[k])){allocate();return;}
-    notify();map.render(plan,selected,picks,via);drawPanel();
+    notify();drawPanel();
     if(touch&&innerWidth<=800)document.querySelector('.lt-sidebar').scrollIntoView({block:'nearest'});
   }
   function go(id){
@@ -220,6 +241,127 @@
     }else E.milestones.forEach(add);
     panel.append(list);
   }
+  // The tree has slot weights, but no direct Experience modifier or item drop table.
+  // Only use unconditional XP on non-Unique bases. Imported definitions supersede
+  // the archive. The Bladed Gloves implicits also match the 2.5.82 item card.
+  function xpGear(pack,stash=[]){
+    const bases=new Map((window.POTC_WIKI_GEAR_DATA?.items||[]).map(t=>[t.id,t]));
+    for(const [id,t] of Object.entries(pack?.items||{})){
+      if(t?.id===id&&/^[a-z][a-z0-9_-]{0,99}$/.test(id)&&id!=='constructor'&&id!=='prototype')bases.set(id,t);
+    }
+    const list=[];
+    for(const t of bases.values()){
+      if(t.rarity!=='common'||typeof t.name!=='string'||!Array.isArray(t.implicits)||!Array.isArray(t.slots))continue;
+      const slot=t.slots[0],jewel=slot==='ring'||slot==='amulet';
+      if(!jewel&&!['head','body','gloves','feet'].includes(slot))continue;
+      const xp=t.implicits.find(m=>m?.key==='experienceBps'&&!m.when&&!m.per&&!m.tags?.length);
+      if(!xp||!Number.isFinite(xp.min)||!Number.isFinite(xp.max)||xp.min<=0||xp.max<xp.min)continue;
+      const local=pack?.items?.[t.id]===t;
+      const archive=local?/^2\.5\.[0-7]?\d(?:\+|$)/.test(pack.version):t.id!=='bladed_gloves';
+      const penalty=t.implicits.find(m=>['banResistanceBps','maximumBanResistanceBps'].includes(m?.key));
+      const best=stash.reduce((top,s)=>s.base===t.id&&Number.isFinite(s.xp)&&s.xp>=xp.min&&s.xp<=xp.max?Math.max(top,s.xp):top,0);
+      list.push({t,xp,archive,penalty,best,slot:jewel?'jewelry':slot,group:jewel?'jewelry':'gear'});
+    }
+    return list.sort((a,b)=>a.archive-b.archive||(a.t.requirements?.level||0)-(b.t.requirements?.level||0));
+  }
+  function xpPanel(){
+    panel.append(element('h2','','Find XP gear'),element('p','lt-sub',
+      'No direct XP on this tree. These choices favour a gear slot. Drops and XP rolls vary.'));
+    const links=element('div','lt-xp-links');
+    if(!xpItem?.best)links.append(link('Compare gear','#character/gear'));
+    links.append(link('XP guide','#wiki/guide-xp'));
+    if(!xpItem){
+      map.render(plan,selected,picks,via);
+      panel.append(element('p','lt-sub','No base with a verified XP bonus in this catalogue.'),links);
+      return;
+    }
+    const {t,xp,archive,penalty,best,slot,group}=xpItem;
+    const select=element('select');
+    select.id='lt-xp-target';select.setAttribute('aria-label','XP gear target');
+    for(const item of targets){
+      const level=item.t.requirements?.level;
+      select.add(new Option(item.t.name+(Number.isInteger(level)?' · Lv '+level:'')+(item.archive?' · archive':''),item.t.id));
+    }
+    select.value=t.id;
+    select.onchange=()=>{
+      xpItem=targets[select.selectedIndex];drawPanel();el('xp-target').focus({preventScroll:true});
+    };
+    const range=m=>m.min/100+'%'+(m.min===m.max?'':' to '+m.max/100+'%');
+    const stats=element('div','lt-xp-stats');
+    links.prepend(link('Item card','#wiki/gear-'+t.id));
+    stats.append(element('strong','',range(xp)+' increased XP'));
+    if(Number.isFinite(penalty?.min)&&Number.isFinite(penalty?.max)){
+      stats.append(element('span','',range(penalty)+' '+(penalty.key==='maximumBanResistanceBps'?'maximum ':'')+'Ban Resistance'));
+    }
+    if(best)stats.append(link('In your Stash · '+best/100+'% XP · Compare gear →','#character/gear'));
+    panel.append(select,stats);
+    if(archive)panel.append(element('p','lt-alert','Historical item. Check its availability and requirements in game.'));
+
+    const {have,left,stage}=E.stats(plan);
+    if(have.has('keystone_orb_hoarder')){
+      map.render(plan,null,{},null,['keystone_orb_hoarder']);
+      panel.append(element('p','lt-alert','The Orb Hoarder prevents all Equipment drops. Refund it before targeting gear.'),
+        button('Inspect The Orb Hoarder',()=>go('keystone_orb_hoarder'),'lt-dest'),links);
+      return;
+    }
+    const choices={made_to_measure:slot,outfitter:group};
+    const steps=Object.keys(choices).map(id=>{
+      const n=E.byId.get(id),r=E.route(plan,id);
+      return {id,n,r,done:plan.choices[id]===choices[id],opt:n.options.find(o=>o.id===choices[id])};
+    });
+    const missing=steps.filter(s=>!s.done);
+    const next=missing.find(s=>s.r.owned)||missing[0];
+    const cost=new Set(missing.flatMap(s=>s.r.path)).size;
+    const open=Math.max(...steps.map(s=>s.n.stage));
+    map.render(plan,null,choices,null,Object.keys(choices));
+    if(missing.length===2&&cost>2){
+      const shared=next.r.path.slice(0,-1);
+      panel.append(element('div','lt-kicker','Shared path · '+pointText(shared.length)),
+        element('p','lt-trail',shared.map(E.name).join(' → ')));
+    }
+    if(!next){
+      panel.append(element('p','lt-owned','✓ Both slot choices are active. Compare the actual XP roll before equipping.'));
+    }else if(stage<open){
+      panel.append(element('p','lt-alert',next.r.reason),
+        button('Preview stage '+open,()=>change(()=>E.progress(plan,{built:true,boxes:Math.max(plan.boxes,E.cutoff(open))})),'lt-dest'));
+    }else{
+      // Both notables branch from the same parent. Share the prefix, keep
+      // other allocations intact and make each explicit action one Undo.
+      const ready=cost<=left;
+      const destination=ready||next.r.owned?next.id:next.r.path.slice(0,left).at(-1);
+      if(destination){
+        const action=ready&&missing.length===2?'Apply both':'Apply '+E.name(destination);
+        const spend=ready?cost:Math.min(next.r.cost,left);
+        const apply=button(action+' · '+(spend?pointText(spend):'free'),()=>change(()=>{
+          if(!ready&&!next.r.owned)return E.allocate(plan,destination,choices);
+          let p=plan;
+          for(const {id,r} of ready?missing:[next])p=r.owned?E.choose(p,id,choices[id]):E.allocate(p,id,choices);
+          return p;
+        },'Updated your Lootbox plan. Undo to restore the previous choices.'),'lt-primary');
+        apply.id='lt-xp-apply';panel.append(apply);
+      }
+      if(!ready){
+        const {point}=E.outlook(plan);
+        const count=E.milestones.length-plan.goals.length;
+        const info=point?' Next box goal at '+point.boxes+' ('+point.remaining+' more).':'';
+        panel.append(element('p','lt-alert',pointText(cost-left)+' short. '+
+          (count?'Complete more goals or refund points.':'Refund points to make room.')+info));
+        if(count)panel.append(button('Remaining goals ('+count+')',()=>{remainingOnly=true;switchTo('goals');},'lt-dest'));
+      }
+    }
+    for(const step of steps){
+      const {id,r,done,opt}=step;
+      const b=button('',()=>{inspect(id,opt.id);map.fit();},'lt-xp-step');
+      b.dataset.xpNode=id;
+      const state=done?'✓ Active':r.owned?'Free change':r.cost?'1 point':'Locked';
+      b.append(element('strong','',E.name(id)+' →'),element('span','',state),element('small','',opt.text));
+      b.title='Inspect '+E.name(id);
+      panel.append(b);
+    }
+    if(have.has('tunnel_vision'))panel.append(element('p','lt-alert','Tunnel Vision reduces the chance to find Equipment by 20%.'));
+    if(have.has('keystone_hoarder'))panel.append(element('p','lt-alert','The Hoarder limits Equipment to Normal rarity.'));
+    panel.append(links);
+  }
   function effects(){
     const {groups,warnings}=POTCLootEffects.summarize(E.nodes,plan.nodes,plan.choices);
     panel.append(element('h2','','Allocated effects'),element('p','lt-sub',groups.length?
@@ -304,7 +446,7 @@
         alternatives.append(element('h3','','Route through'));
         for(const parent of n.needs){
           const b=button(E.name(parent),()=>{
-            via=parent;map.render(plan,id,picks,via);drawPanel();
+            via=parent;drawPanel();
           });
           b.setAttribute('aria-pressed',String(parent===(r.path.at(-2)||r.origin)));
           alternatives.append(b);
@@ -403,7 +545,7 @@
   document.addEventListener('pointerdown',e=>{if(!results.hidden&&!finder.contains(e.target))dismiss();});
   function loadPlan(p){
     const safe=E.validate(p);
-    selected=null;tab='goals';remainingOnly=false;dismiss();map.fit();commit(safe);
+    selected=null;tab=xpMode?'xp':'goals';remainingOnly=false;dismiss();map.fit();commit(safe);
   }
   const library=POTCLootLibrary.mount({getPlan,validate:E.validate,loadPlan,notify});
   el('library').onclick=()=>library.open();
@@ -423,9 +565,12 @@
       try{
         const next=E.read(hash);
         if(!same(next,plan))undo.push(plan);
-        redo=[];plan=next;picks={};via=null;selected=null;tab='goals';remainingOnly=false;
+        redo=[];plan=next;picks={};via=null;selected=null;tab=xpMode?'xp':'goals';remainingOnly=false;
         notify();dismiss();map.fit();render();
       }catch(e){notify('Could not open this build. '+e.message,true);}
+    }else if(hash==='#loot/xp'){
+      window.POTCXP?.set(true);
+      if(xpMode)switchTo('xp');
     }else if(hash.startsWith('#loot/')){
       const id=hash.slice(6);
       if(E.byId.has(id)){go(id);window.scrollTo(0,0);}
@@ -435,6 +580,7 @@
   window.addEventListener('hashchange',readLocation);
   window.addEventListener('potc-character-change',e=>{
     const c=e.detail;
+    targets=xpGear(c?.pack,c?.xpStash);xpItem=targets[0];
     if(scratch){
       ({plan,undo,redo,selected,tab,picks,via,remainingOnly}=scratch);
       scratch=null;
@@ -450,6 +596,7 @@
         el('imported').hidden=false;
       }catch(error){notify('Kept your standalone plan. '+error.message,true);}
     }else if(c)notify('No Lootbox progress in this file. Showing your standalone plan.');
+    if(xpMode)tab='xp';
     dismiss();map.fit();render();
   });
   window.POTCLootPlanner={getPlan};

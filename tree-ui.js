@@ -160,7 +160,36 @@ function mount(root,opts={}){
   }
   const halo=svg('circle',{class:'pt-halo'}),label=svg('text',{'paint-order':'stroke',stroke:'#0e1314','stroke-linejoin':'round',fill:'#ffedc2','font-family':'system-ui, sans-serif','font-weight':650});top.append(halo,label);
   let W=900,H=620,scale=1,baseScale=1,cx=(minX+maxX)/2,cy=(minY+maxY)/2,touched=false;
-  function paintCamera(){if(dead)return;hideHover();scene.classList.toggle('pt-close',rad*scale>=4.4);el.map.setAttribute('viewBox','0 0 '+W+' '+H);scene.setAttribute('transform','translate('+W/2+' '+H/2+') scale('+scale+') translate('+(-cx)+' '+(-cy)+')');el.scale.textContent=Math.round(scale/baseScale*100)+'%';const p=pos.get(selected);if(p){const rr=nodeEls.get(selected)?.r||rad;halo.setAttribute('cx',p.x);halo.setAttribute('cy',p.y);halo.setAttribute('r',rr+4/scale);label.setAttribute('x',p.x+rr+8/scale);label.setAttribute('y',p.y+4/scale);label.setAttribute('font-size',12/scale);label.setAttribute('stroke-width',3/scale);label.textContent=graph.nodes.get(selected)?.name||'';}}
+  const pins=svg('g',{'aria-hidden':'true','pointer-events':'none'});el.map.append(pins);
+  let milestones=[];
+  function labelXP(steps){
+    pins.replaceChildren();
+    milestones=steps.flatMap((step,i)=>{
+      const n=graph.nodes.get(step.id);
+      if(!step.reward||(n.type==='small'&&i!==steps.length-1))return [];
+      const title=svg('text',{'class':'xp-pin','paint-order':'stroke'});
+      title.textContent=(i+1)+' · '+n.name;pins.append(title);
+      return [{id:n.id,title}];
+    });
+    drawXPLabels();
+  }
+  function drawXPLabels(){
+    const placed=[];
+    for(const {id,title} of milestones){
+      const p=pos.get(id),x=W/2+(p.x-cx)*scale,y=H/2+(p.y-cy)*scale;
+      const dx=nodeEls.get(id).r*scale+8, width=title.textContent.length*7;
+      const left=x+width+dx>W-32, anchor=left?x-dx:x+dx;
+      const min=left?anchor-width:anchor,max=min+width;
+      const visible=id!==selected&&x>=0&&y>=0&&x<W&&y<H&&
+        !placed.some(a=>Math.abs(y-a.y)<17&&min<a.max&&max>a.min);
+      title.setAttribute('visibility',visible?'visible':'hidden');
+      if(visible){
+        title.setAttribute('x',anchor);title.setAttribute('y',y+4);
+        title.setAttribute('text-anchor',left?'end':'start');placed.push({y,min,max});
+      }
+    }
+  }
+  function paintCamera(){if(dead)return;drawXPLabels();hideHover();scene.classList.toggle('pt-close',rad*scale>=4.4);el.map.setAttribute('viewBox','0 0 '+W+' '+H);scene.setAttribute('transform','translate('+W/2+' '+H/2+') scale('+scale+') translate('+(-cx)+' '+(-cy)+')');el.scale.textContent=Math.round(scale/baseScale*100)+'%';const p=pos.get(selected);if(p){const rr=nodeEls.get(selected)?.r||rad;halo.setAttribute('cx',p.x);halo.setAttribute('cy',p.y);halo.setAttribute('r',rr+4/scale);label.setAttribute('x',p.x+rr+8/scale);label.setAttribute('y',p.y+4/scale);label.setAttribute('font-size',12/scale);label.setAttribute('stroke-width',3/scale);label.textContent=graph.nodes.get(selected)?.name||'';}}
   function measure(reset){const rect=el.box.getBoundingClientRect();if(!rect.width||!rect.height)return;const old=baseScale;W=rect.width;H=rect.height;baseScale=Math.min(W/Math.max(1,maxX-minX+rad*14),H/Math.max(1,maxY-minY+rad*16))*.93;if(!touched||reset){cx=(minX+maxX)/2;cy=(minY+maxY)/2;scale=baseScale;}else if(old>0){scale=scale/old*baseScale;}paintCamera();}
   const clampScale=v=>Math.min(Math.max(baseScale*24,Math.min(10,16/rad)),Math.max(baseScale*.55,v));
   function point(e){const r=el.map.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
@@ -339,7 +368,7 @@ function mount(root,opts={}){
   }
   function refresh(){if(dead)return;const s=model.summary();el.spent.textContent=number(s.spent);el.left.textContent=number(s.remaining);el.budget.value=String(model.budget);
     el.undo.disabled=!model.canUndo;el.redo.disabled=!model.canRedo;el.reset.disabled=!s.added.length&&!s.removed.length&&!s.changedChoices?.length&&model.budget===model.originalBudget;
-    preview=routeFor(selected);side(graph.nodes.get(selected),s);styleMap();}
+    preview=routeFor(selected);side(graph.nodes.get(selected),s);styleMap();xp?.render(s);}
   function pick(id,bring=false){if(!graph.nodes.has(id))return;selected=id;el.results.hidden=true;searchOpen=false;notice(graph.nodes.get(id).name+' selected.');if(bring)center(id,true);refresh();}
   function act(action){
     let r;try{if(action==='allocate')r=model.allocate(selected);else if(action==='refund')r=model.refund(selected);else if(action==='undo')r=model.undo();else if(action==='redo')r=model.redo();else if(action==='reset')r=model.reset();else return;}catch(e){r={ok:false,reason:e.message};}
@@ -422,6 +451,23 @@ function mount(root,opts={}){
     else if(e.key==='/'){e.preventDefault();el.search.focus();}
   });
   if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>measure(false));});observer.observe(el.box);}else on(global,'resize',()=>measure(false));
+  function fitXP(ids) {
+    if(dead||!ids.length||!el.box.clientWidth)return;
+    measure(false);
+    const xs=ids.map(id=>pos.get(id).x),ys=ids.map(id=>pos.get(id).y);
+    cx=(Math.min(...xs)+Math.max(...xs))/2;cy=(Math.min(...ys)+Math.max(...ys))/2;
+    scale=clampScale(Math.min((W-94)/(Math.max(...xs)-Math.min(...xs)+rad*9),
+      (H-125)/(Math.max(...ys)-Math.min(...ys)+rad*9),17/rad));
+    cy-=12/scale;touched=true;paintCamera();
+  }
+  const xp=global.POTCXP?.mount({root,graph,on,refresh,pick,nodeEls,edgeEls,fitXP,labelXP,
+    plan:()=>model,imported:()=>bmode==='imported',refunds:opts.refunds,
+    apply(ids,budget){
+      const result=model.applySuggested(ids,budget);
+      if(result.ok)selected=graph.root;
+      notice(result.ok?'XP route applied to this plan. Undo restores the previous plan.':result.reason);
+      refresh();
+    }});
   refresh();measure(true);
   return {getPlan:()=>model.exportPlan(),loadPlan,focus:focusMap,inspect(id){measure(false);pick(id,true);focusMap();},destroy(){dead=true;observer?.disconnect();if(resizeFrame)cancelAnimationFrame(resizeFrame);for(const f of disposers.splice(0))f();root.replaceChildren();}};
 }

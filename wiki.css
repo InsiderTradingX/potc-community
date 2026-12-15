@@ -98,3 +98,14 @@
 .wk .wk-stock{color:var(--wk-teal);font-size:12px}
 .wk .wk-feature{min-height:54px}
 .wk a.wk-cta{color:#201c14;justify-content:center;border-radius:5px;text-align:center;width:fit-content}
+.wk .wk-xp-shortcut{display:flex;gap:16px;align-items:center;padding:14px 18px;margin-bottom:22px;color:#c4d7d1;background:linear-gradient(100deg,#192e29,#171f20);border:1px solid #3d5d52;border-radius:6px;font-size:14px}
+.wk .wk-xp-shortcut:hover{background:#213933;border-color:#78ba9e}
+.wk-xp-shortcut svg,.wk-xp-shortcut .wk-overline{color:var(--wk-teal)}
+.wk-xp-shortcut svg:last-child{margin-left:auto}
+.wk-xp-shortcut strong{display:block;color:#f1e4cb;font-size:18px;font-weight:600}
+.wk-xp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+@media(max-width:530px){
+  .wk .wk-xp-shortcut{padding:12px 14px;gap:10px}
+  .wk-xp-shortcut svg:first-child{display:none}
+  .wk-xp-actions .wk-text-link{min-height:40px}
+}

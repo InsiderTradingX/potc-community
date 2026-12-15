@@ -11,10 +11,15 @@
   const norm = v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'')
     .replace(/armour/g,'armor').replace(/seven[ -]?tv/g,'7tv').replace(/(\d)\.(?=\d)/g,'$1~').replace(/[^a-z0-9$!~]+/g,' ').trim();
   const termsFor = q=>norm(q).split(/ +/).filter(Boolean);
+  const experience=/\b(?:xp|experience)\b/i;
+  const xpTerm=q=>q==='xp'||q==='exp'||q==='experience';
   const passiveExamples={
     a63738:'Count full pairs of Charges. Five Charges give two pairs, adding 2 percentage points to refund chance. A refund applies to an eligible Channel Points redemption. It does not return a free Charge.',
     a61358:'Mediashare has 50% Duration Effectiveness. It gets +0.1 seconds to its 5-second base and 0.5% increased duration. TTS gets the full +0.2 seconds and 1%.',
     nt_streamstalker:'A 4-day streak grants 4% increased experience. A 9-day streak reaches the 7% cap. Watch at least 30 minutes on each consecutive stream day.',
+    a12651:'Recently covers the past 84 hours. A Permanent Ban does not count as being Timed Out.',
+    ks_sheep_farmer:'Check the Twitch tags on the stream. This multiplier only applies when the streamer has set the “sheep” tag.',
+    ks_content_window:'The standard Session Bonus would still be positive at 65 minutes. With this keystone, your multiplier has already fallen to 0.75× by then.',
     poor_006:'A vote only counts while a Song Request is playing. One vote may not be enough. Pull the Plug is a separate passive that spends a Skip Charge to skip without a vote.',
     ks_gdpr:'When comparing builds, remove League Challenge points from your budget while you have this keystone.',
     ks_evasive:'Use the exact emote before a Timeout lands. The five-second window begins when you use it. You cannot apply it to an existing Timeout.',
@@ -128,6 +133,9 @@
     return inventory;
   }
   const guideLinks={
+    'keyword-watch-streak':['guide-xp','passive-nt_streamstalker'],
+    'keyword-recently':['passive-a12651','guide-xp'],
+    'keyword-sheep-farmer-stream':['passive-ks_sheep_farmer','guide-xp'],
     'item-giveaway_garry':['building-giveaway_booth'],
     'keyword-lootbox-giveaway':['item-giveaway_garry','building-giveaway_booth'],
     'keyword-gold':['guide-gold','building-vendor'],
@@ -162,8 +170,10 @@
       const cmd=(row.commands||[]).map(x=>norm(x.text));
       const body=norm([row.summary,...(row.sections||[]).flatMap(s=>s.lines),...(row.steps||[]),
         ...(row.facts||[]).map(f=>f.label+' '+f.value),...(row.commands||[]).map(c=>c.note||'')].join(' '));
-      const tags=norm([row.badge,...(row.tags||[])].join(' '));
-      searchKeys.set(row,{key,cmd,body,tags,whole:[key,tags,...cmd,body].join(' '),compact:key.replaceAll(' ','')});
+      const xp=experience.test(key+' '+body);
+      const tags=norm([row.badge,...(row.tags||[]),xp&&row.category==='Equipment'?'gear equipment':'',
+        xp&&row.category==='Passives'?'passives tree':''].join(' '));
+      searchKeys.set(row,{key,cmd,body,tags,xp,whole:[key,tags,...cmd,body].join(' '),compact:key.replaceAll(' ','')});
     }
     for(const variant of ['prefix','suffix'])byId.set('item-'+variant+'_annulment',byId.get('item-annulment'));
     // Item activations belong in both lists without inventing a second command.
@@ -172,29 +182,35 @@
     for(const [name,pool] of pools)if(name!=='Guides')pool.sort(alpha);
     function search(query,category='',filter=''){
       const plain=norm(query).replace(/^(?:(?:how (?:do i|can i|to)|where (?:do i|can i|to)) (?:use|activate|unlock|get|find|apply|equip|play|build|open|cast|type|make) |what (?:is |does )|use )(?:(?:a|an|the) )?(.+?)(?: do)?$/, '$1');
-      const terms=termsFor(plain),normalized=terms.join(' '),compact=terms.join('');
+      const intent=plain.replace(/\bexperince\b/g,'experience')
+        .replace(/^how (?:do i|can i|to) (?=level up\b)/,'')
+        .replace(/^(?:how (?:do i|can i|to) )?(?:gain|earn|farm) (?:more )?(?:experience|exp|xp)$/,'xp');
+      const terms=termsFor(intent),normalized=terms.join(' '),compact=terms.join('');
+      const xpQuery=terms.some(xpTerm);
       const selected=pools.get(category)||records;
       const rows=[];
       for(const r of selected){
         if(filter&&r.badge!==filter)continue;
         if(!normalized){rows.push([r,0]);continue;}
-        const {key,cmd,whole,tags,compact:name}=searchKeys.get(r);
+        const {key,cmd,whole,tags,xp,compact:name}=searchKeys.get(r);
         const exactCmd=cmd.some(c=>c===normalized||c.split(' ')[0]===normalized);
         const direct=name===compact||key===normalized||r.category==='Buildings'&&key==='the '+normalized;
-        if(!direct&&!terms.every(q=>whole.includes(q)) && !name.includes(compact))continue;
+        // Match XP as a word so queries avoid "expires" and "explodes".
+        if(!direct&&!terms.every(q=>xpTerm(q)?xp:whole.includes(q)) && (xpQuery||!name.includes(compact)))continue;
         const alias=normalized==='dj'&&r.id==='building-dj_hut'||normalized==='giveaway'&&r.id==='building-giveaway_booth';
         const score=(alias?550:0)+(direct?900+(['Commands','Buildings','Items'].includes(r.category)?190:0):key.startsWith(normalized)?600:key.includes(normalized)||name.includes(compact)?510:0)
           +(exactCmd?(r.category==='Commands'?1150:800):cmd.some(c=>c.includes(normalized))?430:0)+(tags.includes(normalized)?120:0)
           +terms.reduce((sum,t)=>sum+(key.includes(t)?45:0),0)
           +(r.category==='Commands'?34:r.category==='Items'?30:r.category==='Buildings'?27:r.category==='Passives'?22:r.category==='Glossary'?0:8)
           -(r.legacy?15:0);
-        rows.push([r,score]);
+        rows.push([r,score+(r.id==='guide-xp'&&xpQuery?700:0)]);
       }
       if(normalized)rows.sort(([a,x],[b,y])=>y-x||alpha(a,b));
       return rows.map(x=>x[0]);
     }
     function related(row){
       const suggestions=new Set([...(guideLinks[row.id]||[]),...(row.related||[])].map(id=>byId.get(id)));
+      if(searchKeys.get(row)?.xp&&row.category!=='Guides')suggestions.add(byId.get('guide-xp'));
       const add=r=>{if(r&&r!==row&&(r.title!==row.title||r.category!==row.category))suggestions.add(r);};
       for(const r of byTitle.get(norm(row.title))||[])add(r);
       if(row.category==='Items'||row.category==='Commands'){

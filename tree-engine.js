@@ -241,6 +241,22 @@
       if(!fundable(this.graph,this.allocated,n))return fail('The budget must cover reaching the point-granting node before it grants new points.');
       if(n!==this.budget||!this._challengeSafe){this._save();this.budget=n;this._challengeSafe=true;}return ok();
     }
+    // Apply the complete preview in one undo step. A future budget does not
+    // confirm whether the player has accounted for League Challenge rewards.
+    applySuggested(ids,budget){
+      if(!natural(budget,MAX_BUDGET)||budget<this.budget)return fail('Enter a whole point budget from '+this.budget+' to '+MAX_BUDGET+'.');
+      let target;
+      try {target=validateAllocation(this.graph,ids,true);} catch(error){return fail(error.message);}
+      if(target.has('ks_gdpr')!==this.allocated.has('ks_gdpr'))return fail('A suggested path cannot allocate or refund GDPR.');
+      const {spent,granted}=totals(this.graph,target);
+      if(spent>budget+granted)return fail('The suggested path exceeds its point budget.');
+      if(!fundable(this.graph,target,budget))return fail('The budget must cover reaching the point-granting node before it grants new points.');
+      if(budget===this.budget&&target.size===this.allocated.size&&ids.every(id=>this.allocated.has(id)))return ok();
+      this._save();
+      this.allocated=target;this.budget=budget;
+      for(const id of this.choices.keys())if(!target.has(id))this.choices.delete(id);
+      return ok();
+    }
     _routes(target){
       const avoid=!this._challengeSafe && target!=='ks_gdpr' && !this.allocated.has('ks_gdpr') ? 'ks_gdpr' : null;
       if(!this._routeIndex)this._routeIndex=new Map();

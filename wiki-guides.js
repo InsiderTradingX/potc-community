@@ -14,9 +14,45 @@ globalThis.POTC_WIKI_GUIDES = [
       'Quest Loot stays until you collect it. Ordinary Lootboxes on the Loot Pile last 7 days. Once opened, ordinary box drops last 48 hours. Pick up the rewards as well as opening the box.',
       'The planner only previews builds. Make your final allocations and equipment changes in the game.'
     ]}],
-    related:['item-starter_box','keyword-loot-pile','item-wisdom','building-hideout','guide-passives','guide-commands'],
+    related:['item-starter_box','keyword-loot-pile','item-wisdom','building-hideout','guide-passives','guide-xp','guide-commands'],
     links:[{label:'Play Path of Twitch Chat',href:'https://potc.quin69.tv/'},{label:'Open Quin69 on Twitch',href:'https://www.twitch.tv/quin69'}],
     tags:['start here','beginner','new player','tutorial','level','XP','first steps']
+  },
+  {
+    id:'guide-xp',category:'Guides',title:'XP guide and leveling path',badge:'Progression',
+    summary:'Watch the stream to level up. Start with reliable Experience gain, then check which bonuses apply to the streams you actually watch.',
+    steps:[
+      'Choose Experience gain. Import your character to use its points and gear, or plan a fresh tree. Check your subscription and Watch Streak. Open Stream settings & method to enter your usual viewing time.',
+      'Use Fit XP path to inspect the route. Extra points lets you plan ahead. Rebuild from start can replace existing allocations, so check refund costs before copying a rebuild in game. Applying a route here only changes your plan.',
+      'Open Character → Gear and compare identified items you can equip. For example, Bladed Gloves roll 0.5–1% increased Experience gain but cost 6–12 percentage points of Ban Resistance. Check the whole swap before changing gear in game.',
+      'Open Lootbox tree → XP gear to target equipment slots. Its current nodes give no direct XP bonus. An extra drop only helps your build if you find and equip an upgrade.'
+    ],
+    sections:[
+      {heading:'Which bonuses count?',lines:[
+        'Always active while allocated — Free Trial gives 2% increased Experience gain. Grindset gives 4% but cuts your Surpassing chance to gain 1 Gold per hour watched by 25 percentage points.',
+        'Subscription or Poor — Subscribers get 7% increased Experience gain. Without a subscription, the two Never Donated nodes give 1% and 2%, and Never Subbed gives 4%. You get the higher of the two benefits, capped at 7% for this group.',
+        'Streamstalker — Watch at least 30 minutes on consecutive stream days. Each day gives 1% increased Experience gain with this passive, up to 7%.',
+        'Good Behaviour — You get 5% increased Experience gain if you have avoided Timeouts for the past 84 hours.',
+        'Sheep Farmer — This keystone doubles XP only on streams with the Twitch tag “sheep”. Leave it out of your estimate for an ordinary stream.'
+      ]},
+      {heading:'How long do you watch?',lines:[
+        'Standard Session Bonus — You start at 50% more XP. The bonus falls evenly to 25% more after 120 minutes and ends after 240 minutes of watching.',
+        'Content Window — This keystone replaces that curve. You start at 200% more XP (3×) and fall to 25% less (0.75×) over 65 minutes. The effect lasts another 48 hours after a refund. Check the downside before committing to a long session.',
+        'A one-hour or four-hour stream? — The planner estimates a steady decline for Content Window. Over the first hour it averages about 1.96× versus 1.44× with the standard bonus. Over four hours the standard bonus wins, averaging 1.25× versus 1.05×. These comparisons assume constant base XP and identical gear and other passives.',
+        'Worked example — Add increased and reduced modifiers together, then multiply by each more or less modifier. For 100 base XP, a subscriber with 3% increased XP from other sources gets 110. At the start of a standard session, 110 × 1.5 gives 165 XP before penalties.'
+      ]},
+      {heading:'Example loot route for Bladed Gloves',lines:[
+        'At Stage 2 — From a fresh Lootbox tree, spend five points for both choices. They share the first three points. Choose Gloves at Made to Measure and Gear at Outfitter.',
+        'Drop chances — Made to Measure gives 800% increased chance for Equipment drops to be Gloves. Outfitter gives 100% more chance for Equipment drops to be Helmets, Body Armours, Gloves or Boots. Neither guarantees Bladed Gloves. The Orb Hoarder prevents Equipment drops entirely.'
+      ]},
+      {heading:'Extra XP and penalties',lines:[
+        'Pawn Race — Each of your Pawns that starts earns you 15 XP. You can earn this even if you finish outside the top 20.',
+        'Timeout — You gain 50% less XP while Timed Out. Dead Man Walking removes this penalty but makes your Timeouts 40% longer. Backseat Andy costs you 200 XP per Timeout, down to the start of your current level.',
+        'Skipped by the Streamer — This debuff gives 50% less XP for one hour. Check active effects in game before comparing an estimate with XP earned.'
+      ]}
+    ],
+    related:['keyword-experience','keyword-session-bonus','passive-nt_streamstalker','passive-a12651','passive-ks_content_window','passive-ks_sheep_farmer','gear-bladed_gloves','keyword-marble-race','guide-timeouts'],
+    tags:['XP gain','experience gain','leveling','levelling','level up faster','best XP gear','XP passives','XP build','XP farming','watch streak','session bonus']
   },
   {
     id:'guide-commands',category:'Guides',title:'How to use Twitch commands',badge:'Chat basics',
@@ -69,7 +105,7 @@ globalThis.POTC_WIKI_GUIDES = [
       'Sell — Coffee Guy pays Gold. The displayed sale price is unchanged by increased Gold gained.',
       'Salvage — The Salvage Bench destroys spare gear for Currency. Remove any Runes you want to keep first. Placing a new Rune in an occupied socket destroys the old one.'
     ]}],
-    related:['keyword-attribute-requirements','keyword-local','keyword-item-level','keyword-socket','building-salvage_bench','building-vendor','building-combinator_bench','guide-timeouts','item-wisdom'],
+    related:['guide-xp','keyword-attribute-requirements','keyword-local','keyword-item-level','keyword-socket','building-salvage_bench','building-vendor','building-combinator_bench','guide-timeouts','item-wisdom'],
     tags:['gear upgrades','best gear','upgrade planner','try swap','compare gear','inactive equipment','ring slots','attributes','tradeoffs','salvage or sell']
   },
   {
@@ -101,7 +137,7 @@ globalThis.POTC_WIKI_GUIDES = [
       'Hoarder adds 1 percentage point of refund chance per two Charges. With five Charges, that gives two full pairs and a 2% bonus.',
       'Only eligible Channel Points redemptions can be refunded. Spending a free Charge does not roll that refund chance. Hoarder has no chat command.'
     ]}],
-    related:['guide-gold','passive-a63738','passive-nt_charge_pick_1','keyword-refund-point','keyword-allocate','keyword-charge','keyword-refund','guide-lootbox'],
+    related:['guide-xp','guide-gold','passive-a63738','passive-nt_charge_pick_1','keyword-refund-point','keyword-allocate','keyword-charge','keyword-refund','guide-lootbox'],
     tags:['build','how to allocate','respec','refund','example','passive skill points']
   },
   {

@@ -145,6 +145,16 @@
 #loot-view .lt-jump,#loot-view .lt-via button{margin:3px 4px 3px 0;min-height:30px;font-size:12px;padding:5px 8px}
 #loot-view .lt-via button[aria-pressed=true]{border-color:var(--lt-gold);color:var(--lt-gold)}
 .lt-near{margin-bottom:15px}
+#loot-view .lt-tabs:has(#lt-xp:not([hidden])) button{padding-inline:3px}
+#loot-view #lt-xp-target{width:100%;font-size:13px}
+.lt-xp-stats{margin:9px 0 14px;display:grid;gap:2px}
+.lt-xp-stats a{justify-self:start}
+.lt-xp-stats strong{color:#a5dcbc}
+.lt-xp-stats span{color:#ecb894}
+#loot-view .lt-xp-step{width:100%;display:grid;grid-template-columns:1fr auto;gap:5px;margin-top:9px;padding:10px;text-align:left;background:#141719;font-size:13px}
+.lt-xp-step span{font-size:12px;color:var(--lt-gold)}
+.lt-xp-step small{grid-column:1/-1;font-size:12px;font-weight:400;color:#c6b8ef}
+.lt-xp-links{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
 @media(max-width:1120px){
   .lt-body{grid-template-columns:minmax(0,1fr) 306px}
   .lt-mast{gap:16px}.lt-actions{gap:12px}.lt-help{font-size:10px}

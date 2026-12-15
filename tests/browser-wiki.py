@@ -111,11 +111,27 @@ def check(browser, width):
     expect(loc('.wk-summary')).to_contain_text('quote can differ')
     open_entry('gear upgrades','guide-gear')
     expect(loc('.wk-steps')).to_contain_text('Try swap')
+    open_entry('xp','guide-xp')
+    expect(loc('.wk-xp-actions a[href="#character/gear"]')).to_be_visible()
+    expect(loc('.wk-xp-actions a[href="#loot/xp"]')).to_be_visible()
+    expect(loc('.wk-local')).to_have_count(0)
+    loc('.wk-xp-actions a[href="#tree"]').click()
+    expect(page).to_have_url(ORIGIN+'#tree')
+    assert page.evaluate('POTCXP.active()')
+    assert page.evaluate('POTCWorkbench.getPlan()')==original
+    loc('.site-tabs a[data-view=wiki]').click()
+    expect(loc('.wk-xp-shortcut')).to_be_visible()
+    fits()
+    page.evaluate('POTCXP.set(false)')
+    expect(loc('.wk-xp-shortcut')).to_have_count(0)
+    expect(loc('.wk-feature[href="#wiki/guide-xp"]')).to_be_visible()
     # Minimal synthetic state. No account, private inventory or equipment rolls.
     page.evaluate("""() => {
         POTCWiki.setSnapshot({
-          summary:{unlocks:['feature:farkle','feature:marble_lab','feature:marble_artisan','feature:mtx_lab','customize_chat:font','customize_chat:nameColor']},
-          tree:{gold:88,respecPoints:2,goldRespecPrice:17,state:{}},
+          summary:{level:2,xp:{total:45.75,current:5.75},subscriptionTier:0,
+            unlocks:['feature:farkle','feature:marble_lab','feature:marble_artisan','feature:mtx_lab','customize_chat:font','customize_chat:nameColor']},
+          pack:{rules:{progression:{levelCurve:[0,0,40,100]}}},
+          tree:{gold:88,respecPoints:2,goldRespecPrice:17,state:{},derived:{experienceBps:350}},
           equipment:{equipped:{feet:'test-boots'},inventory:{tabs:[{items:[
             {itemInstance:{id:'test-boots',templateId:'buggy_booster_boots'}},
             {itemInstance:{id:'test-unknown',templateId:'coinflip_cleer_ring',unidentified:true}},
@@ -146,6 +162,11 @@ def check(browser, width):
     expect(loc('.wk-local')).to_contain_text('Pawn Artisan')
     open_entry('Gamba Hut','building-gamba_hut')
     expect(loc('.wk-local')).to_contain_text('Unlocked in your Hideout')
+    open_entry('leveling','guide-xp')
+    expect(loc('.wk-local')).to_contain_text('54.25 XP to level 3')
+    expect(loc('.wk-local')).to_contain_text('Tree bonus +3.5%')
+    expect(loc('.wk-local')).to_contain_text('Unsubscribed')
+    assert '54.25' not in page.url
     page.evaluate("() => { POTCWiki.setSnapshot(null); location.hash='#wiki/items'; }")
     expect(loc('.wk-result')).to_have_count(24)
     assert not loc('.wk-owned,.wk-stock,.wk-local').count()

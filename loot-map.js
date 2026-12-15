@@ -16,7 +16,7 @@
       return {x:a.x,y:1280-a.y};
     };
     const nodes=new Map(),edges=[],petals=[],pointers=new Map();
-    let plan,stats,selected,via,preview={},hover=null,match=null,center=home,zoom=1,scale=1,w=0,h=0;
+    let plan,stats,selected,via,preview={},suggestions=[],hover=null,match=null,center=home,zoom=1,scale=1,w=0,h=0;
     const defs=svg('defs',map);
     function glow(id,rgb,alpha) {
       const grad=svg('radialGradient',defs,{id});
@@ -123,11 +123,16 @@
       el('legend').append(b);
     }
     function paint(){
-      const route=E.route(plan,hover?.id||selected||E.root,hover&&hover.id!==selected?null:via);
-      const path=[route.origin,...route.path];
+      // A suggestion can branch. Hover temporarily isolates one route as usual.
+      const targets=hover?[hover.id]:suggestions.length?suggestions:[selected||E.root];
+      const trail=new Map();
+      for(const id of targets){
+        const {path,origin}=E.route(plan,id,id===selected?via:null);
+        path.forEach((to,i)=>trail.set(to,i?path[i-1]:origin));
+      }
       for(const {line,from,to} of edges){
         line.classList.toggle('owned',stats.have.has(from)&&stats.have.has(to));
-        line.classList.toggle('preview',path.slice(1).includes(to)&&path[path.indexOf(to)-1]===from);
+        line.classList.toggle('preview',trail.get(to)===from);
         line.classList.toggle('locked',E.byId.get(to).stage>stats.stage);
       }
       for(const [id,node] of nodes){
@@ -135,8 +140,8 @@
         node.classList.toggle('owned',stats.have.has(id));
         node.classList.toggle('locked',stats.stage<n.stage);
         node.classList.toggle('ready',n.stage<=stats.stage&&!!n.needs?.some(k=>stats.have.has(k)));
-        node.classList.toggle('preview',route.path.includes(id));
-        node.classList.toggle('selected',selected===id);
+        node.classList.toggle('preview',trail.has(id));
+        node.classList.toggle('selected',selected===id||suggestions.includes(id));
         node.classList.toggle('lit',hover?.id===id||!!match?.has(id));
         node.classList.toggle('faint',!!match&&!match.has(id)&&hover?.id!==id);
         node.setAttribute('aria-pressed',String(stats.have.has(id)));
@@ -148,8 +153,8 @@
         bud.classList.toggle('faint',!!match&&!match.has(id)&&hover?.id!==id);
       }
     }
-    function render(p,id,choices,parent){
-      via=parent;
+    function render(p,id,choices,parent,targets=[]){
+      via=parent;suggestions=targets;
       hover=null;tip.hidden=true;plan=p;stats=E.stats(p);selected=id;preview=choices;paint();
     }
     function hide(){if(hover){hover=null;tip.hidden=true;paint();}}

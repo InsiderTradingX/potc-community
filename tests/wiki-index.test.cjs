@@ -183,6 +183,28 @@ test('the booth keeps the codeword out of Twitch chat and separates both giveawa
   assert.ok(db.related(booth).includes(garry));
 });
 
+test('XP searches find the leveling guide, relevant passives and gear without matching expires', () => {
+  const guide=entry('guide-xp');
+  for(const q of ['xp','exp','XP gain','how do I gain XP?','levelling','leveling','XP gear','XP passives',
+                  'how to level up faster','experince path','best XP gear','how to gain more experience'])
+    assert.equal(db.search(q)[0],guide,q);
+  assert.equal(db.search('Experience')[0],entry('keyword-experience'));
+  assert.equal(db.search('Experience Gain')[0],entry('passive-a23499'));
+  const passives=db.search('XP','Passives');
+  for(const n of tree.nodes.filter(n=>/\bexperience\b/i.test(n.description))){
+    const article=entry('passive-'+n.id);
+    assert.ok(passives.includes(article),n.id);
+    assert.ok(db.related(article).includes(guide),n.id);
+  }
+  assert.ok(db.search('xp gear','Equipment').includes(entry('gear-bladed_gloves')));
+  assert.ok(!db.search('xp').some(row=>row.id==='guide-items'));
+  for(const id of ['keyword-experience','keyword-watch-streak','keyword-session-bonus','gear-bladed_gloves','effect-timeout_xp_penalty'])
+    assert.ok(db.related(entry(id)).includes(guide),id);
+  const text=[...guide.steps,...details(guide)].join(' ');
+  for(const rule of ['84 hours','30 minutes','7%','240 minutes','65 minutes','48 hours','50% less','15 XP','no direct XP'])
+    assert.ok(text.includes(rule),rule);
+});
+
 test('Gold rules distinguish sales from drop bonuses and flag the separate in-game quote', () => {
   const gold=entry('guide-gold');
   assert.equal(db.search('respec cost')[0],gold);
